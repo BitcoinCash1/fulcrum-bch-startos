@@ -38,3 +38,4 @@ The interface is plaintext TCP — if your wallet insists on encryption, or you 
 ## Limitations
 
 - **Backups do not include the index.** Your settings, banner and node choice are restored; the index is rebuilt from your node, which takes as long as the first one did.
+- **Fulcrum only runs on the chains it knows.** If your node is switched to a chain Fulcrum cannot index, such as a temporary test network, Fulcrum stays stopped and its Electrum health check names the chain. It starts again by itself when the node returns to mainnet, chipnet or another supported chain.

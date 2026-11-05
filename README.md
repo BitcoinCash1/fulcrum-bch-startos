@@ -121,7 +121,7 @@ Once selected, the sequence is:
 2. It resolves the node's RPC address over the internal bridge, and gets credentials — from the node's own state file on BCHN and BCHD, or from the credential it registered on Flowee.
 3. Fulcrum starts indexing, which **takes hours to days on mainnet** and is the long part.
 
-**The chain is followed, not chosen here.** Switching the node's chain moves Fulcrum with it, onto that chain's own index directory.
+**The chain is followed, not chosen here.** Switching the node's chain moves Fulcrum with it, onto that chain's own index directory. If the node moves to a chain Fulcrum cannot index (one not in `NETWORKS`, such as a temporary test network only the node supports), Fulcrum does not start: the `primary` check fails with the chain the node reports, and the service restarts on its own once the node is back on a supported chain.
 
 A notification is sent when the index first completes.
 

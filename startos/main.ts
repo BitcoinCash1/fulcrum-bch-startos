@@ -64,45 +64,71 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const reported = nodeStore?.network ?? 'mainnet'
   const network = nodeNetwork(reported)
   if (!network) {
-    throw new Error(
-      i18n('The selected node reports an unrecognized chain: ${chain}.', {
-        chain: reported,
-      }),
+    // A chain Fulcrum cannot index, such as a test network only the node knows.
+    // Failing main here would have StartOS retry it every few seconds for as
+    // long as the node stays there, so Fulcrum stays down instead, and this
+    // check restarts it once the node is back on a chain it can index.
+    const message = i18n(
+      'The selected node reports an unrecognized chain: ${chain}.',
+      { chain: reported },
     )
+    console.warn(message)
+    return sdk.Daemons.of(effects).addHealthCheck('primary', {
+      ready: {
+        display: i18n('Electrum'),
+        fn: async () => {
+          const current = (await readNodeStore())?.network
+          if (current && nodeNetwork(current)) {
+            await effects.restart()
+            return { result: 'loading', message: null } as const
+          }
+          return { result: 'failure', message } as const
+        },
+      },
+      requires: [],
+    })
   }
 
-  const bitcoind = await nodeRpcBridge(effects, node, network)
-  if (!bitcoind) {
-    console.warn(
-      i18n(
-        'The selected node is not reachable yet. Fulcrum will connect once it is installed and running.',
-      ),
-    )
+  // Daemons only takes primarySub over once main returns. A failed main is
+  // retried and the subcontainer of the failed attempt is not torn down for
+  // us, so each retry would leave one more behind until memory runs out.
+  try {
+    const bitcoind = await nodeRpcBridge(effects, node, network)
+    if (!bitcoind) {
+      console.warn(
+        i18n(
+          'The selected node is not reachable yet. Fulcrum will connect once it is installed and running.',
+        ),
+      )
+    }
+
+    // Flowee keeps only a hash of each RPC password, so the credential it is
+    // dialed with is the one this package minted and registered on it.
+    const credentials =
+      node === 'flowee'
+        ? {
+            rpcuser: store?.floweeRpcUser ?? '',
+            rpcpassword: store?.floweeRpcPassword ?? '',
+          }
+        : {
+            rpcuser: nodeStore?.rpcUser ?? node,
+            rpcpassword: nodeStore?.rpcPassword ?? '',
+          }
+
+    const datadir = networkDir(network)
+    await primarySub.exec(['mkdir', '-p', datadir])
+
+    await fulcrumConf.merge(effects, {
+      datadir,
+      // An absent node is left absent rather than pointed at an address that
+      // cannot answer; the bridge read heals when it returns.
+      bitcoind: bitcoind ?? undefined,
+      ...credentials,
+    })
+  } catch (e) {
+    await primarySub.destroy()
+    throw e
   }
-
-  // Flowee keeps only a hash of each RPC password, so the credential it is
-  // dialed with is the one this package minted and registered on it.
-  const credentials =
-    node === 'flowee'
-      ? {
-          rpcuser: store?.floweeRpcUser ?? '',
-          rpcpassword: store?.floweeRpcPassword ?? '',
-        }
-      : {
-          rpcuser: nodeStore?.rpcUser ?? node,
-          rpcpassword: nodeStore?.rpcPassword ?? '',
-        }
-
-  const datadir = networkDir(network)
-  await primarySub.exec(['mkdir', '-p', datadir])
-
-  await fulcrumConf.merge(effects, {
-    datadir,
-    // An absent node is left absent rather than pointed at an address that
-    // cannot answer; the bridge read heals when it returns.
-    bitcoind: bitcoind ?? undefined,
-    ...credentials,
-  })
 
   let lastSyncLog: string | null = null
   let syncNotified = store?.syncNotified ?? false

@@ -36,6 +36,10 @@ export const setDependencies = sdk.setupDependencies(async ({ effects }) => {
     // is upstream's recommendation rather than a requirement, so it is applied
     // when the user runs the task but does not by itself keep the task raised.
     if (node === 'bitcoincashd') {
+      // BCHN writes `prune` only when it is above 0, so an unpruned node never
+      // reports it and `prune: 0` could never match: the task came back on
+      // every init and kept Fulcrum from starting. BCHN also turns txindex off
+      // whenever it prunes, so `txindex: true` alone proves an unpruned node.
       await sdk.action.createTask(
         effects,
         'bitcoincashd',
@@ -44,7 +48,7 @@ export const setDependencies = sdk.setupDependencies(async ({ effects }) => {
         {
           input: {
             kind: 'partial',
-            accept: [{ prune: 0, txindex: true }],
+            accept: [{ txindex: true }],
             set: { prune: 0, txindex: true, zmqEnabled: true },
           },
           when: { condition: 'input-not-matches', once: false },
