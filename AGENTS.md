@@ -18,20 +18,28 @@ Freshly scaffolded? Work the
 guide page, not a file in this repo — read it, don't copy it in.
 
 Keep `README.md` (technical reference for an AI support or administering agent) and
-`instructions.md` (end-user docs) in sync with your changes.
+`instructions.md` (end-user docs) in sync with your changes. This file restates neither:
+whoever changes the package has both, so it carries only what they don't — repo mechanics,
+a change that looks right and is not, where the next thing gets added, a naming trap, a
+build or test invocation particular to this repo.
 
-**Bugs and feature requests are GitHub issues on this repo** — file them as you find them.
+**Fix a defect you spot rather than reporting it** — you have the package open and the
+context to be sure. File **a GitHub issue on this repo** only when the call isn't yours to
+make: you can't pin the cause down, two defensible fixes exist, or it's too large to ride on
+the work in hand. An open issue is a report, not a queue — implement one when you're asked
+to or when it's labelled `Approved`, then close it with `Closes #<n>`.
+
 Don't record work in the repo instead: no `TODO.md`, no `NOTES.md`, no `PLAN.md`. What you
 verified, tried, and decided belongs in the commit message and the PR body.
 
 ## This repo
 
 - **This is the Bitcoin Cash Fulcrum, distinct from `fulcrum`, the Bitcoin one.** Don't copy changes between them without checking; their node backends and interface shapes differ.
-- **Dependencies are reached over the LXC bridge, never `.startos` DNS.** `startos/utils.ts` resolves each node's RPC with `sdk.host.getBridgeAddress(...).const()`. BCHN's RPC port moves per chain, so that `.const()` is also its chain-change signal; BCHD and Flowee pin one port for every chain, so the `sync-progress` health check re-reads the node's `store.json` and restarts on drift. **BCHD must be dialed through its plaintext proxy** (`rpc-plaintext`, 8334) so no self-signed certificate has to be trusted — dialing its native TLS RPC also meant carrying a per-chain port table, which was wrong on testnet4.
-- **Knuth is wired like BCHN.** `knuth-bch-startos/startos/utils` exports `networkPorts` and `rpcInterfaceId` (`'rpc'`), and its RPC port moves per chain. Fulcrum treats it as a normal node: it requires `primary` and uses only Knuth's public exports and autoconfig inputs (JSON-RPC on, full database mode), never its internal daemons.
-- **BCHN does not export its host ids.** `bitcoin-cash-node-startos/startos/utils` exports `networkPorts` and the _interface_ ids but no `rpcHostId`, so the host id `'rpc'` is a literal in `startos/utils.ts`. Exporting it upstream would remove the literal.
-- **The chain follows the node and drives `datadir`.** `main` reads the chain off the node's read-only `/mnt/node` mount and points Fulcrum at `/data/<chain>`. A Fulcrum database refuses to open on a chain it was not built for, so these directories must never be merged. `NETWORKS` in `startos/utils.ts` is the single source for them — the backup excludes and the Delete Chain Index picker both derive from it, so adding a chain means adding it there.
-- **`fulcrum.conf` performance keys are deliberately optional.** Unset keys are omitted from the file so Fulcrum applies its own defaults; do not reintroduce `.catch(<number>)` defaults, which hard-code upstream's values into this package and go stale.
+- **Mount only the node's `public` volume, never its `main`, and keep the `rpc.json` read `.const()`.** That read is what restarts Fulcrum on a chain switch: the old RPC binding is left disabled, and a disabled binding still resolves, so the bridge address never signals it. Dial BCHD through its `rpc-plaintext` proxy, never its native TLS RPC, which would need its self-signed certificate trusted. BCHN does not export its RPC host id, so `'rpc'` is a literal in `startos/utils.ts`.
+- **Knuth is wired like BCHN.** It publishes the same `public/rpc/rpc.json` (from `knuth-bch` 1.10.0:1), and `knuth-bch-startos/startos/utils` exports `networkPorts` and `rpcInterfaceId` (`'rpc'`); its RPC port moves per chain. Fulcrum requires its `primary` and uses only Knuth's public exports and autoconfig inputs (JSON-RPC on, full database mode), never its internal daemons. The npm dependency points at `BitcoinCash1/knuth-bch-startos#next`: Start9-Community's copy is still on start-sdk 2.0.9 and does not type-check against 4.1.0.
+- **Never throw from `main` for a node state that will change by itself** (not published yet, unknown chain): StartOS retries a failed `main` every few seconds. Return the failing `node` check instead and let the `.const()` reads re-run `main`. Anything that can fail after `primarySub` is created stays inside the `try` that destroys it.
+- **Add a chain in `NETWORKS` (`startos/utils.ts`) only.** The datadir, backup excludes and Delete Chain Index picker all derive from it; never merge two chains' directories, since a Fulcrum database refuses to open on another chain.
+- **Leave `fulcrum.conf`'s performance keys optional.** Unset keys are omitted so Fulcrum applies its own defaults; a `.catch(<number>)` hard-codes upstream's values here and goes stale.
 
 ## Repository conventions
 
@@ -48,8 +56,10 @@ near-replica of that copy: every difference must be one of those listed below.
 - **Versions:** `<upstream>:<revision>` in the single `startos/versions/current.ts`.
   Never change the upstream part by hand; a new upstream starts at `:0` (the
   auto-bump does this). The revision is bumped only when the maintainer
-  decides — never for alignment, template, docs, CI or archive changes. `ALLOW_DOWNGRADE` stays `false` unless a
-  release is known to be reversible.
+  decides — never for alignment, template, docs, CI or archive changes. When a
+  sync lands on a revision Start9-Community has already used, pick one above
+  both sides' revisions so either install base can upgrade. `ALLOW_DOWNGRADE`
+  stays `false` unless a release is known to be reversible.
 - **`assets/` vs `archive/`:** `assets/` is packed into the s9pk as a whole, so
   it holds only `.gitkeep` unless the service reads a file at runtime.
   `archive/` holds reference material (`ABOUT.md`, logos, picture variants) and
@@ -72,4 +82,12 @@ near-replica of that copy: every difference must be one of those listed below.
   byte-identical to it unless a difference is listed below. When the template,
   SDK or CLI moves, update every package. Where the template and the
   Start9-Community copy disagree, the template wins.
-- **Deliberate differences from Start9-Community:** Knuth (`knuth-bch`) as a fourth node backend; `ALLOW_DOWNGRADE` in `current.ts`; `sdk.ts` and `i18n/index.ts` synced to the hello-world template; `check-upstream.yml` + `scripts/auto-bump.sh` (daily upstream check, commits the bump to `master` and dispatches Tag and Release; `tagAndRelease.yml` accepts that dispatch); `dependabot.yml`; `session-link-guard.yml`; `archive/`; the matching README/instructions notes.
+- **Deliberate differences from Start9-Community:** the newer upstream Fulcrum
+  image; Knuth (`knuth-bch`) as a fourth node backend; the BCHN task accepting
+  `txindex` alone (BCHN never writes `prune: 0`, so `prune: 0` never matched);
+  the unknown-chain `node` check and the `primarySub` cleanup in `main.ts`;
+  `ALLOW_DOWNGRADE` in `current.ts`; `check-upstream.yml` +
+  `scripts/auto-bump.sh` (daily upstream check, commits the bump to `master`
+  and dispatches Tag and Release; `tagAndRelease.yml` accepts that dispatch);
+  `dependabot.yml`; `session-link-guard.yml`; `archive/`; the matching
+  README/instructions notes.

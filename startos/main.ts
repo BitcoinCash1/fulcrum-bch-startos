@@ -5,13 +5,11 @@ import { sdk } from './sdk'
 import {
   electrumPort,
   networkDir,
-  nodeMountpoint,
   nodeNetwork,
   nodeRpcBridge,
+  readNodeRpc,
+  stdoutLines,
 } from './utils'
-
-/** The fields `main` reads out of the selected node's own `store.json`. */
-type NodeStore = { network?: string; rpcUser?: string; rpcPassword?: string }
 
 export const main = sdk.setupMain(async ({ effects }) => {
   console.info(i18n('Starting Fulcrum BCH'))
@@ -21,73 +19,67 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const store = await storeJson.read().const(effects)
   const node = store?.nodePackageId ?? 'bitcoincashd'
 
-  const primarySub = await sdk.SubContainer.of(
-    effects,
-    { imageId: 'main' },
-    sdk.Mounts.of()
-      .mountVolume({
-        volumeId: 'main',
-        subpath: null,
-        mountpoint: '/data',
-        readonly: false,
-      })
-      .mountDependency({
-        dependencyId: node,
-        volumeId: 'main',
-        subpath: null,
-        mountpoint: nodeMountpoint,
-        readonly: true,
-      }),
-    'primary-sub',
-  )
+  // Fulcrum stays down with this check failing; the `.const()` reads behind it
+  // re-run main once the node can be dialed.
+  const nodeUnusable = (message: string) =>
+    sdk.Daemons.of(effects).addHealthCheck('node', {
+      ready: {
+        display: i18n('Node'),
+        gracePeriod: 0,
+        trigger: sdk.trigger.onceTrigger,
+        fn: async () => ({ result: 'failure', message }) as const,
+      },
+      requires: [],
+    })
 
-  const readNodeStore = async (): Promise<NodeStore | null> => {
-    const res = await primarySub
-      .exec(['cat', `${nodeMountpoint}/store.json`])
-      .catch(() => null)
-    if (!res || res.exitCode !== 0) return null
-    try {
-      return JSON.parse(res.stdout.toString()) as NodeStore
-    } catch {
-      return null
-    }
-  }
-
-  const nodeStore = await readNodeStore()
-  if (!nodeStore) {
-    console.warn(
+  const nodeRpc = await readNodeRpc(effects, node)
+  if (!nodeRpc) {
+    return nodeUnusable(
       i18n(
-        'Could not read the settings of the selected node. Assuming mainnet until it reports otherwise.',
+        'The ${node} node is not installed, or is too old to share its network and RPC login. Install or update it, then start it.',
+        { node },
       ),
     )
   }
-  const reported = nodeStore?.network ?? 'mainnet'
+  const reported = nodeRpc.network
   const network = nodeNetwork(reported)
   if (!network) {
     // A chain Fulcrum cannot index, such as a test network only the node knows.
-    // Failing main here would have StartOS retry it every few seconds for as
-    // long as the node stays there, so Fulcrum stays down instead, and this
-    // check restarts it once the node is back on a chain it can index.
+    // Throwing here would have StartOS retry main every few seconds for as long
+    // as the node stays there.
     const message = i18n(
       'The selected node reports an unrecognized chain: ${chain}.',
       { chain: reported },
     )
     console.warn(message)
-    return sdk.Daemons.of(effects).addHealthCheck('primary', {
-      ready: {
-        display: i18n('Electrum'),
-        fn: async () => {
-          const current = (await readNodeStore())?.network
-          if (current && nodeNetwork(current)) {
-            await effects.restart()
-            return { result: 'loading', message: null } as const
-          }
-          return { result: 'failure', message } as const
-        },
-      },
-      requires: [],
-    })
+    return nodeUnusable(message)
   }
+
+  const primarySub = await sdk.SubContainer.of(
+    effects,
+    { imageId: 'main' },
+    sdk.Mounts.of().mountVolume({
+      volumeId: 'main',
+      subpath: null,
+      mountpoint: '/data',
+      readonly: false,
+    }),
+    'primary-sub',
+  )
+
+  // Flowee keeps only a hash of each RPC password, so the credential it is
+  // dialed with is the one this package minted and registered on it.
+  // Fulcrum reads these from its environment, which keeps them out of `fulcrum.conf` and the backup.
+  const credentials =
+    node === 'flowee'
+      ? {
+          RPCUSER: store?.floweeRpcUser ?? '',
+          RPCPASSWORD: store?.floweeRpcPassword ?? '',
+        }
+      : {
+          RPCUSER: nodeRpc.rpcUser ?? node,
+          RPCPASSWORD: nodeRpc.rpcPassword ?? '',
+        }
 
   // Daemons only takes primarySub over once main returns. A failed main is
   // retried and the subcontainer of the failed attempt is not torn down for
@@ -102,19 +94,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
       )
     }
 
-    // Flowee keeps only a hash of each RPC password, so the credential it is
-    // dialed with is the one this package minted and registered on it.
-    const credentials =
-      node === 'flowee'
-        ? {
-            rpcuser: store?.floweeRpcUser ?? '',
-            rpcpassword: store?.floweeRpcPassword ?? '',
-          }
-        : {
-            rpcuser: nodeStore?.rpcUser ?? node,
-            rpcpassword: nodeStore?.rpcPassword ?? '',
-          }
-
     const datadir = networkDir(network)
     await primarySub.exec(['mkdir', '-p', datadir])
 
@@ -123,7 +102,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
       // An absent node is left absent rather than pointed at an address that
       // cannot answer; the bridge read heals when it returns.
       bitcoind: bitcoind ?? undefined,
-      ...credentials,
     })
   } catch (e) {
     await primarySub.destroy()
@@ -137,17 +115,19 @@ export const main = sdk.setupMain(async ({ effects }) => {
     .addDaemon('primary', {
       subcontainer: primarySub,
       exec: {
-        command: ['Fulcrum', '--ts-format', 'none', '/data/fulcrum.conf'],
-        onStdout: (chunk) => {
-          const text = Buffer.isBuffer(chunk)
-            ? chunk.toString('utf8')
-            : String(chunk)
-
-          console.log(text)
-
-          const prefix = '<Controller>'
-          if (text.startsWith(prefix)) {
-            lastSyncLog = text.slice(prefix.length).trim()
+        // The SDK calls fn on every respawn, so a restarted Fulcrum reports no stale sync line.
+        fn: async () => {
+          lastSyncLog = null
+          return {
+            command: ['Fulcrum', '--ts-format', 'none', '/data/fulcrum.conf'],
+            env: credentials,
+            onStdout: stdoutLines((line) => {
+              if (line.startsWith('<Controller>')) {
+                lastSyncLog = line.slice('<Controller>'.length).trim()
+              }
+            }),
+            // Until start-sdk 4.1.0, onStdout alone pipes stderr too, and unread it fills and blocks Fulcrum.
+            onStderr: (chunk: Buffer | string) => process.stderr.write(chunk),
           }
         },
       },
@@ -184,22 +164,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
       ready: {
         display: i18n('Sync Progress'),
         fn: async () => {
-          // The node's chain is a file, not a reactive source, so a change is
-          // noticed here — for every node, BCHN included: the binding it moves
-          // off a chain is left disabled, and a disabled binding still
-          // resolves, so the bridge address above never goes null.
-          const current = (await readNodeStore())?.network
-          if (current && nodeNetwork(current) !== network) {
-            console.info(
-              i18n('The node switched from ${from} to ${to}. Restarting.', {
-                from: network,
-                to: current,
-              }),
-            )
-            await effects.restart()
-            return { result: 'loading', message: null } as const
-          }
-
           const fulcrumReady = await sdk.healthCheck.checkPortListening(
             effects,
             electrumPort,
