@@ -8,13 +8,17 @@ const iniNumber = z
   .optional()
   .catch(undefined)
 
-export const shape = z.object({
+export const shape = z.looseObject({
   // Written by `main` on every run, from the chain the selected node reports.
   datadir: z.string().catch('/data/mainnet'),
   bitcoind: z.string().optional().catch(undefined),
-  rpcuser: z.string().catch(''),
-  rpcpassword: z.string().catch(''),
-  tcp: z.literal(`0.0.0.0:${electrumPort}`).catch(`0.0.0.0:${electrumPort}`),
+  // `:::` not `[::]:`: the ini writer quotes a leading `[`, and Fulcrum splits the port at the last colon.
+  tcp: z
+    .tuple([
+      z.literal(`0.0.0.0:${electrumPort}`),
+      z.literal(`:::${electrumPort}`),
+    ])
+    .catch([`0.0.0.0:${electrumPort}`, `:::${electrumPort}`]),
   peering: z.literal(false).catch(false),
   announce: z.literal(false).catch(false),
   bitcoind_timeout: iniNumber,
@@ -28,6 +32,10 @@ export const shape = z.object({
   // to be named to be dropped: whatever is on disk parses to undefined and the
   // next write omits it.
   bitcoind_tls: z.undefined().optional().catch(undefined),
+  // Written by versions up to 2.1.1:22; Fulcrum now takes its RPC login from
+  // the environment, and a value here would override it.
+  rpcuser: z.undefined().optional().catch(undefined),
+  rpcpassword: z.undefined().optional().catch(undefined),
 })
 
 export const fulcrumConf = FileHelper.ini(
@@ -36,4 +44,5 @@ export const fulcrumConf = FileHelper.ini(
     subpath: 'fulcrum.conf',
   },
   shape,
+  { bracketedArray: false },
 )
