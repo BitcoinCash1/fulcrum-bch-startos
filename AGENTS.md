@@ -50,7 +50,8 @@ near-replica of that copy: every difference must be one of those listed below.
   rebase or force-push. Take their side for packaging, layout, docs and CI;
   keep only the deliberate differences below.
 - **Branches:** `master` is released — every push to it runs Tag and Release,
-  and so does the upstream bot's dispatch after an auto-bump.
+  including the auto-bump's deploy-key push. The ruleset on `master`
+  rejects a `GITHUB_TOKEN` push; only admins and deploy keys bypass it.
   `next` is kept on purpose: Start9's Sync Next workflow mirrors `master` into
   it, so do not delete it.
 - **Versions:** `<upstream>:<revision>` in the single `startos/versions/current.ts`.
@@ -88,6 +89,6 @@ near-replica of that copy: every difference must be one of those listed below.
   the unknown-chain `node` check and the `primarySub` cleanup in `main.ts`;
   `ALLOW_DOWNGRADE` in `current.ts`; `check-upstream.yml` +
   `scripts/auto-bump.sh` (daily upstream check, commits the bump to `master`
-  and dispatches Tag and Release; `tagAndRelease.yml` accepts that dispatch);
+  through `scripts/with-deploy-key.sh`, whose push starts Tag and Release);
   `dependabot.yml`; `session-link-guard.yml`; `archive/`; the matching
   README/instructions notes.
