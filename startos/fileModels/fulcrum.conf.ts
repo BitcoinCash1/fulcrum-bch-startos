@@ -5,6 +5,7 @@ import { electrumPort } from '../utils'
 /** Unset performance keys are omitted so Fulcrum applies its own defaults. */
 const iniNumber = z
   .union([z.string().transform(Number), z.number()])
+  .pipe(z.number())
   .optional()
   .catch(undefined)
 
