@@ -128,7 +128,7 @@ const RPC_BINDINGS: Record<
 }
 
 /**
- * The selected node's JSON-RPC bridge address (`<osIp>:<assigned port>`).
+ * The selected node's JSON-RPC bridge address (`startos.internal:<assigned port>`).
  * `null` while the node is absent — `main` then omits Fulcrum's `bitcoind`
  * line rather than pointing it at an address that cannot answer, and the
  * `.const()` heals the moment the node appears.

@@ -191,7 +191,7 @@ The `main` volume is copied **except every chain's index directory**.
 
 So the backup is the configuration, the banner, and the node selection — kilobytes rather than the tens of gigabytes an index occupies. The index is derived entirely from the node and is rebuilt on restore.
 
-**A restored instance re-indexes from scratch**, taking the same hours to days a fresh install does, and nothing depending on it works until that finishes. That is the deliberate trade; backing up a live index would be both enormous and unsafe to restore.
+**A restored instance re-indexes from scratch**, taking the same hours to days a fresh install does, and nothing depending on it works until that finishes, which Fulcrum announces with its Sync Complete notification. That is the deliberate trade; backing up a live index would be both enormous and unsafe to restore.
 
 The Flowee credential is in the backup, so a restored install still authenticates against a Flowee that was registered before. A BCHN or BCHD login is not: it is read from the node on every start.
 
