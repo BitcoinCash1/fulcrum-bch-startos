@@ -186,15 +186,13 @@ Two checks.
 
 **When the selected node is not installed, does not publish `rpc.json` yet, or is on a chain Fulcrum cannot index, Fulcrum does not start.** The service shows a single failing "Node" check saying which instead, and comes up on its own once the node publishes a supported chain.
 
-**"Electrum" goes green when the index has caught up with the node.** Fulcrum opens its port only then. A node that is still syncing has fewer blocks than the network, so "Sync Progress" stays on loading until the node reports itself synced too.
+**Electrum opens to wallets when Fulcrum first catches up to the selected node.** Until then, "Sync Progress" reports Fulcrum's indexing progress. A node that is still syncing has fewer blocks than the network, so the index may be behind the network tip, and "Sync Progress" stays on loading until the node reports itself synced too.
 
 ## Backups and Restore
 
-The `main` volume is copied **except every chain's index directory**.
+The `main` volume is copied **except the chain indexes**, including any left at the older index paths. The backup keeps the configuration, banner and node selection without the tens of gigabytes an index occupies.
 
-So the backup is the configuration, the banner, and the node selection — kilobytes rather than the tens of gigabytes an index occupies. The index is derived entirely from the node and is rebuilt on restore.
-
-**A restored instance re-indexes from scratch**, taking the same hours to days a fresh install does, and nothing depending on it works until that finishes, which Fulcrum announces with its Sync Complete notification. That is the deliberate trade; backing up a live index would be both enormous and unsafe to restore.
+**Restoring without the index means re-indexing from scratch.** A restore runs the package version saved in the backup. Take a fresh backup after updating to get the **Sync Complete** notification when the restored index is ready.
 
 The Flowee credential is in the backup, so a restored install still authenticates against a Flowee that was registered before. A BCHN, BCHD or Knuth login is not: it is read from the node on every start.
 
