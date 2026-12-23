@@ -183,15 +183,13 @@ Two checks.
 
 **When the selected node is not installed, Fulcrum does not start.** The service shows a single failing "Node" check saying so instead, and comes up on its own once the node publishes.
 
-**"Electrum" goes green long before the server is useful.** Fulcrum binds its port early and indexes afterwards, so a wallet connecting during the initial index gets a server that answers and has no history for it. "Sync Progress" is the one to read.
+**Electrum opens to wallets when Fulcrum first catches up to the selected node.** If the node itself is still syncing, the index may be behind the network tip. Until the port opens, "Sync Progress" reports Fulcrum's indexing progress.
 
 ## Backups and Restore
 
-The `main` volume is copied **except every chain's index directory**.
+The `main` volume is copied **except the chain indexes**, including any left at the older index paths. The backup keeps the configuration, banner and node selection without the tens of gigabytes an index occupies.
 
-So the backup is the configuration, the banner, and the node selection — kilobytes rather than the tens of gigabytes an index occupies. The index is derived entirely from the node and is rebuilt on restore.
-
-**A restored instance re-indexes from scratch**, taking the same hours to days a fresh install does, and nothing depending on it works until that finishes. That is the deliberate trade; backing up a live index would be both enormous and unsafe to restore.
+**Restoring without the index means re-indexing from scratch.** A restore runs the package version saved in the backup. Take a fresh backup after updating to get the **Sync Complete** notification when the restored index is ready.
 
 The Flowee credential is in the backup, so a restored install still authenticates against a Flowee that was registered before. A BCHN or BCHD login is not: it is read from the node on every start.
 

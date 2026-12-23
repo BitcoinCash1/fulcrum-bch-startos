@@ -15,8 +15,15 @@ export const main = sdk.setupMain(async ({ effects }) => {
   console.info(i18n('Starting Fulcrum BCH'))
 
   // A `.const()` read, so choosing a different node backend re-runs main by
-  // itself — the Select Node Backend action only has to write the store.
-  const store = await storeJson.read().const(effects)
+  // itself — the Select Node Backend action only has to write the store. Mapped
+  // to what main uses, so its own `syncNotified` write doesn't restart Fulcrum.
+  const store = await storeJson
+    .read(({ nodePackageId, floweeRpcUser, floweeRpcPassword }) => ({
+      nodePackageId,
+      floweeRpcUser,
+      floweeRpcPassword,
+    }))
+    .const(effects)
   const node = store?.nodePackageId ?? 'bitcoincashd'
 
   const nodeRpc = await readNodeRpc(effects, node)
@@ -52,7 +59,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     effects,
     { imageId: 'main' },
     sdk.Mounts.of().mountVolume({
-      volumeId: 'main',
+      volume: sdk.volumes.main,
       subpath: null,
       mountpoint: '/data',
       readonly: false,
@@ -94,7 +101,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
   })
 
   let lastSyncLog: string | null = null
-  let syncNotified = store?.syncNotified ?? false
+  let syncNotified =
+    (await storeJson.read((s) => s.syncNotified).once()) ?? false
 
   return sdk.Daemons.of(effects)
     .addDaemon('primary', {
