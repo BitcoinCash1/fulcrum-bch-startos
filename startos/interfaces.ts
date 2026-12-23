@@ -9,6 +9,7 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   // which of the two it dials undefined.
   const electrumOrigin = await multiHost.bindPort(electrumPort, {
     protocol: null,
+    transport: 'tcp',
     preferredExternalPort: electrumPort,
     secure: { ssl: false },
     addSsl: null,

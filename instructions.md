@@ -1,6 +1,6 @@
 # Fulcrum BCH
 
-Fulcrum indexes a Bitcoin Cash chain from a full node, so a node has to be installed and fully synced before Fulcrum is of any use. Pick that node first — Fulcrum asks you to as soon as it installs — because switching later means building the index again.
+Fulcrum indexes a Bitcoin Cash chain from a full node, so a node has to be installed and fully synced before Fulcrum is of any use. Pick that node first — Fulcrum asks you to as soon as it installs — because switching later to a node on another chain means building the index for that chain.
 
 ## Documentation
 
@@ -32,7 +32,7 @@ The interface is plaintext TCP, so a wallet that only connects over SSL cannot u
 ### Actions
 
 - **Select Node Backend** — change which node Fulcrum indexes from. Fulcrum restarts against the new node; if that node is on a different chain, the index for that chain is built from scratch.
-- **Configure** — set the banner your Electrum clients see on connect, and tune Fulcrum's RPC timeout, RPC client count, worker threads, database memory and open-file limit. Leave a field empty to let Fulcrum choose for itself; an empty banner gives clients Fulcrum's built-in one.
+- **Configure** — set the banner your Electrum clients see on connect, and tune Fulcrum's RPC timeout, RPC client count, worker threads, database memory and open-file limit. Saving a changed performance setting restarts Fulcrum. Leave a field empty to let Fulcrum choose for itself; an empty banner gives clients Fulcrum's built-in one.
 - **Delete Chain Index** — free the disk one chain's index is using. Fulcrum has to be stopped first, because it holds the database open while it runs. The index is rebuilt the next time Fulcrum runs on that chain.
 
 ## Limitations

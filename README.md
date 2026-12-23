@@ -147,7 +147,8 @@ Chooses which Bitcoin Cash node Fulcrum indexes from. Run it when its task appea
 Sets the server banner and Fulcrum's performance tunables.
 
 - **What it changes:** `banner.txt` and the tunable keys in `fulcrum.conf`.
-- **Cost:** applies on restart.
+- **Cost:** a changed performance setting restarts Fulcrum. A new banner applies without a restart.
+- **Limits:** the form takes only values Fulcrum accepts. A value in `fulcrum.conf` that Fulcrum would refuse is dropped, so Fulcrum uses its default instead of failing to start.
 - **Repeat safety:** idempotent.
 - **An empty banner deletes `banner.txt`**, so clients get Fulcrum's built-in banner.
 - **The database memory setting is the one that matters** on constrained hardware; the rest rarely need changing.
@@ -185,15 +186,13 @@ Two checks.
 
 **When the selected node is not installed, does not publish `rpc.json` yet, or is on a chain Fulcrum cannot index, Fulcrum does not start.** The service shows a single failing "Node" check saying which instead, and comes up on its own once the node publishes a supported chain.
 
-**"Electrum" goes green long before the server is useful.** Fulcrum binds its port early and indexes afterwards, so a wallet connecting during the initial index gets a server that answers and has no history for it. "Sync Progress" is the one to read.
+**Electrum opens to wallets when Fulcrum first catches up to the selected node.** Until then, "Sync Progress" reports Fulcrum's indexing progress. A node that is still syncing has fewer blocks than the network, so the index may be behind the network tip, and "Sync Progress" stays on loading until the node reports itself synced too.
 
 ## Backups and Restore
 
-The `main` volume is copied **except every chain's index directory**.
+The `main` volume is copied **except the chain indexes**, including any left at the older index paths. The backup keeps the configuration, banner and node selection without the tens of gigabytes an index occupies.
 
-So the backup is the configuration, the banner, and the node selection — kilobytes rather than the tens of gigabytes an index occupies. The index is derived entirely from the node and is rebuilt on restore.
-
-**A restored instance re-indexes from scratch**, taking the same hours to days a fresh install does, and nothing depending on it works until that finishes. That is the deliberate trade; backing up a live index would be both enormous and unsafe to restore.
+**Restoring without the index means re-indexing from scratch.** A restore runs the package version saved in the backup. Take a fresh backup after updating to get the **Sync Complete** notification when the restored index is ready.
 
 The Flowee credential is in the backup, so a restored install still authenticates against a Flowee that was registered before. A BCHN, BCHD or Knuth login is not: it is read from the node on every start.
 
@@ -245,6 +244,6 @@ tasks:
   - { action: select-node, severity: critical } # install only
   - { action: '<node>:autoconfig', severity: critical } # on the node's page, recurring
 health_checks:
-  - primary # displayed "Electrum"; binds before indexing
+  - primary # displayed "Electrum"; binds once the index has caught up with the node
   - sync-progress # displayed "Sync Progress"; the one that matters
 ```

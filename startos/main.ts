@@ -7,6 +7,7 @@ import {
   networkDir,
   nodeNetwork,
   nodeRpcBridge,
+  nodeStillSyncing,
   readNodeRpc,
   stdoutLines,
 } from './utils'
@@ -15,9 +16,28 @@ export const main = sdk.setupMain(async ({ effects }) => {
   console.info(i18n('Starting Fulcrum BCH'))
 
   // A `.const()` read, so choosing a different node backend re-runs main by
-  // itself — the Select Node Backend action only has to write the store.
-  const store = await storeJson.read().const(effects)
+  // itself — the Select Node Backend action only has to write the store. Mapped
+  // to what main uses, so its own `syncNotified` write doesn't restart Fulcrum.
+  const store = await storeJson
+    .read(({ nodePackageId, floweeRpcUser, floweeRpcPassword }) => ({
+      nodePackageId,
+      floweeRpcUser,
+      floweeRpcPassword,
+    }))
+    .const(effects)
   const node = store?.nodePackageId ?? 'bitcoincashd'
+
+  // Fulcrum reads these at its start only, so a saved change re-runs main. The
+  // keys main writes itself are left out.
+  await fulcrumConf
+    .read((conf) => ({
+      bitcoind_timeout: conf.bitcoind_timeout,
+      bitcoind_clients: conf.bitcoind_clients,
+      worker_threads: conf.worker_threads,
+      db_mem: conf.db_mem,
+      db_max_open_files: conf.db_max_open_files,
+    }))
+    .const(effects)
 
   // Fulcrum stays down with this check failing; the `.const()` reads behind it
   // re-run main once the node can be dialed.
@@ -59,7 +79,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     effects,
     { imageId: 'main' },
     sdk.Mounts.of().mountVolume({
-      volumeId: 'main',
+      volume: sdk.volumes.main,
       subpath: null,
       mountpoint: '/data',
       readonly: false,
@@ -109,7 +129,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
   }
 
   let lastSyncLog: string | null = null
-  let syncNotified = store?.syncNotified ?? false
+  let syncNotified =
+    (await storeJson.read((s) => s.syncNotified).once()) ?? false
 
   return sdk.Daemons.of(effects)
     .addDaemon('primary', {
@@ -173,7 +194,17 @@ export const main = sdk.setupMain(async ({ effects }) => {
             },
           )
 
-          if (fulcrumReady.result === 'success') return fulcrumReady
+          if (fulcrumReady.result === 'success') {
+            if (await nodeStillSyncing()) {
+              return {
+                result: 'loading',
+                message: i18n(
+                  'Fulcrum has indexed every block the node has, but the node is still syncing.',
+                ),
+              } as const
+            }
+            return fulcrumReady
+          }
 
           if (!lastSyncLog) {
             return {

@@ -18,10 +18,10 @@ export default {
     14: 'Sirve el protocolo Electrum a las carteras de Bitcoin Cash y a BCH Explorer',
     15: 'Fulcrum indexa todas las transacciones de la cadena, lo que requiere un nodo sin poda y el índice completo de transacciones',
     16: 'Elija de qué nodo de Bitcoin Cash indexa Fulcrum',
-    17: 'Seleccionar nodo de respaldo',
+    17: 'Seleccionar nodo de origen',
     18: 'Elija de qué nodo de Bitcoin Cash indexa Fulcrum la cadena.',
     19: 'Fulcrum se reinicia con el nuevo nodo. Si está en otra cadena, el índice de esa cadena se construye desde cero, lo que lleva un tiempo.',
-    20: 'Nodo de respaldo',
+    20: 'Nodo de origen',
     21: 'Elija el nodo que tiene instalado. Fulcrum crea entonces una tarea en él:\n- Bitcoin Cash Node: desactivar la poda y activar el índice de transacciones y ZeroMQ\n- Bitcoin Cash Daemon: desactivar la poda y activar el índice de transacciones\n- Flowee the Hub: registrar el inicio de sesión que usa Fulcrum\n- Knuth: activar JSON-RPC y el modo de base de datos completo',
     22: 'Bitcoin Cash Node',
     23: 'Bitcoin Cash Daemon',
@@ -63,6 +63,7 @@ export default {
     59: 'Nodo',
     60: 'Knuth',
     61: 'Fulcrum lee la cadena de Knuth por JSON-RPC, lo que requiere JSON-RPC activado y el modo de base de datos completo',
+    62: 'Fulcrum ha indexado todos los bloques que tiene el nodo, pero el nodo todavía se está sincronizando.',
   },
   de_DE: {
     0: 'Fulcrum BCH wird gestartet',
@@ -126,6 +127,7 @@ export default {
     59: 'Knoten',
     60: 'Knuth',
     61: 'Fulcrum liest die Chain von Knuth über JSON-RPC; dafür muss JSON-RPC aktiviert und der vollständige Datenbankmodus gesetzt sein',
+    62: 'Fulcrum hat alle Blöcke indexiert, die der Knoten hat, aber der Knoten synchronisiert noch.',
   },
   pl_PL: {
     0: 'Uruchamianie Fulcrum BCH',
@@ -189,6 +191,7 @@ export default {
     59: 'Węzeł',
     60: 'Knuth',
     61: 'Fulcrum odczytuje łańcuch z Knuth przez JSON-RPC, co wymaga włączonego JSON-RPC i pełnego trybu bazy danych',
+    62: 'Fulcrum zindeksował wszystkie bloki, które ma węzeł, ale węzeł nadal się synchronizuje.',
   },
   fr_FR: {
     0: 'Démarrage de Fulcrum BCH',
@@ -252,5 +255,6 @@ export default {
     59: 'Nœud',
     60: 'Knuth',
     61: 'Fulcrum lit la chaîne depuis Knuth via JSON-RPC, ce qui nécessite JSON-RPC activé et le mode de base de données complet',
+    62: 'Fulcrum a indexé tous les blocs dont dispose le nœud, mais le nœud est encore en cours de synchronisation.',
   },
 } satisfies Record<string, LangDict>

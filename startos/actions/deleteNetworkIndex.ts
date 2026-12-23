@@ -1,4 +1,5 @@
 import { rm, stat } from 'node:fs/promises'
+import { storeJson } from '../fileModels/store.json'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 import { NETWORKS } from '../utils'
@@ -43,7 +44,7 @@ export const deleteNetworkIndex = sdk.Action.withInput(
 
   async () => null,
 
-  async ({ input }) => {
+  async ({ effects, input }) => {
     const path = sdk.volumes.main.subpath(input.network)
     const present = await stat(path).then(
       () => true,
@@ -62,6 +63,8 @@ export const deleteNetworkIndex = sdk.Action.withInput(
     }
 
     await rm(path, { recursive: true, force: true })
+    // The rebuilt index announces itself again.
+    await storeJson.merge(effects, { syncNotified: false })
 
     return {
       version: '1' as const,

@@ -31,8 +31,13 @@ const nodeRpcJson = FileHelper.json(
     network: z.string().optional().catch(undefined),
     rpcUser: z.string().optional().catch(undefined),
     rpcPassword: z.string().optional().catch(undefined),
+    fullySynced: z.boolean().optional().catch(undefined),
   }),
 )
+
+/** BCHD does not tell Fulcrum that it is still syncing, but every node publishes it. */
+export const nodeStillSyncing = () =>
+  nodeRpcJson.read((rpc) => rpc.fullySynced === false).once()
 
 /**
  * The chain the selected node is on and, on BCHN, BCHD and Knuth, its RPC login, as
@@ -138,7 +143,7 @@ const RPC_BINDINGS: Record<
 }
 
 /**
- * The selected node's JSON-RPC bridge address (`<osIp>:<assigned port>`).
+ * The selected node's JSON-RPC bridge address (`startos.internal:<assigned port>`).
  * `null` while the node is absent — `main` then omits Fulcrum's `bitcoind`
  * line rather than pointing it at an address that cannot answer, and the
  * `.const()` heals the moment the node appears.

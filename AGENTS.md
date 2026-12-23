@@ -36,7 +36,7 @@ verified, tried, and decided belongs in the commit message and the PR body.
 
 - **This is the Bitcoin Cash Fulcrum, distinct from `fulcrum`, the Bitcoin one.** Don't copy changes between them without checking; their node backends and interface shapes differ.
 - **Mount only the node's `public` volume, never its `main`, and keep the `rpc.json` read `.const()`.** That read is what restarts Fulcrum on a chain switch: the old RPC binding is left disabled, and a disabled binding still resolves, so the bridge address never signals it. Dial BCHD through its `rpc-plaintext` proxy, never its native TLS RPC, which would need its self-signed certificate trusted. BCHN does not export its RPC host id, so `'rpc'` is a literal in `startos/utils.ts`.
-- **Knuth is wired like BCHN.** It publishes the same `public/rpc/rpc.json` (from `knuth-bch` 1.10.0:1), and `knuth-bch-startos/startos/utils` exports `networkPorts` and `rpcInterfaceId` (`'rpc'`); its RPC port moves per chain. Fulcrum requires its `primary` and uses only Knuth's public exports and autoconfig inputs (JSON-RPC on, full database mode), never its internal daemons. The npm dependency points at `BitcoinCash1/knuth-bch-startos#next`: Start9-Community's copy is still on start-sdk 2.0.9 and does not type-check against 4.1.0.
+- **Knuth is wired like BCHN.** It publishes the same `public/rpc/rpc.json` (from `knuth-bch` 1.10.0:1), and `knuth-bch-startos/startos/utils` exports `networkPorts` and `rpcInterfaceId` (`'rpc'`); its RPC port moves per chain. Fulcrum requires its `primary` and uses only Knuth's public exports and autoconfig inputs (JSON-RPC on, full database mode), never its internal daemons. The npm dependency points at `BitcoinCash1/knuth-bch-startos#next`: Start9-Community's copy is still on start-sdk 2.0.9 and does not type-check against 5.0.1.
 - **Never throw from `main` for a node state that will change by itself** (not published yet, unknown chain): StartOS retries a failed `main` every few seconds. Return the failing `node` check instead and let the `.const()` reads re-run `main`. Anything that can fail after `primarySub` is created stays inside the `try` that destroys it.
 - **Add a chain in `NETWORKS` (`startos/utils.ts`) only.** The datadir, backup excludes and Delete Chain Index picker all derive from it; never merge two chains' directories, since a Fulcrum database refuses to open on another chain.
 - **Leave `fulcrum.conf`'s performance keys optional.** Unset keys are omitted so Fulcrum applies its own defaults; a `.catch(<number>)` hard-codes upstream's values here and goes stale.
@@ -87,6 +87,9 @@ near-replica of that copy: every difference must be one of those listed below.
   image; Knuth (`knuth-bch`) as a fourth node backend; the BCHN task accepting
   `txindex` alone (BCHN never writes `prune: 0`, so `prune: 0` never matched);
   the unknown-chain `node` check and the `primarySub` cleanup in `main.ts`;
+  the limits of the performance settings, which also drop refused values from
+  `fulcrum.conf`, their live re-read in `main.ts`, and Sync Progress waiting
+  for a node that is still syncing; the sync notice after Delete Chain Index;
   `ALLOW_DOWNGRADE` in `current.ts`; `check-upstream.yml` +
   `scripts/auto-bump.sh` (daily upstream check, commits the bump to `master`
   through `scripts/with-deploy-key.sh`, whose push starts Tag and Release);
