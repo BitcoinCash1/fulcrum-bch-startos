@@ -87,6 +87,9 @@ near-replica of that copy: every difference must be one of those listed below.
   image; Knuth (`knuth-bch`) as a fourth node backend; the BCHN task accepting
   `txindex` alone (BCHN never writes `prune: 0`, so `prune: 0` never matched);
   the unknown-chain `node` check and the `primarySub` cleanup in `main.ts`;
+  the limits of the performance settings, which also drop refused values from
+  `fulcrum.conf`, their live re-read in `main.ts`, and Sync Progress waiting
+  for a node that is still syncing; the sync notice after Delete Chain Index;
   `ALLOW_DOWNGRADE` in `current.ts`; `check-upstream.yml` +
   `scripts/auto-bump.sh` (daily upstream check, commits the bump to `master`
   through `scripts/with-deploy-key.sh`, whose push starts Tag and Release);

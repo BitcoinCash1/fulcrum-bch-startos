@@ -1,7 +1,13 @@
 import { utils } from '@start9labs/start-sdk'
 import { rm } from 'node:fs/promises'
 import { bannerTxt } from '../fileModels/banner.txt'
-import { fulcrumConf } from '../fileModels/fulcrum.conf'
+import {
+  CLIENTS_MAX,
+  fulcrumConf,
+  OPEN_FILES_MAX,
+  TIMEOUT_MAX,
+  workerThreadsMax,
+} from '../fileModels/fulcrum.conf'
 import { i18n } from '../i18n'
 import { sdk } from '../sdk'
 
@@ -29,6 +35,7 @@ const inputSpec = InputSpec.of({
     default: null,
     integer: true,
     min: 30,
+    max: TIMEOUT_MAX,
     footnote: `${i18n('Default')}: 30`,
   }),
   bitcoind_clients: Value.number({
@@ -40,9 +47,10 @@ const inputSpec = InputSpec.of({
     default: null,
     integer: true,
     min: 1,
+    max: CLIENTS_MAX,
     footnote: `${i18n('Default')}: 3`,
   }),
-  worker_threads: Value.number({
+  worker_threads: Value.dynamicNumber(async () => ({
     name: i18n('Worker Threads (0 for auto)'),
     description: i18n(
       '0 uses every CPU core, which keeps Fulcrum most responsive. Set a number to cap how much of the CPU Fulcrum can take.',
@@ -51,8 +59,9 @@ const inputSpec = InputSpec.of({
     default: null,
     integer: true,
     min: 0,
+    max: workerThreadsMax(),
     footnote: `${i18n('Default')}: 0 (auto)`,
-  }),
+  })),
   db_mem: Value.number({
     name: i18n('Database Memory (MB)'),
     description: i18n(
@@ -62,7 +71,7 @@ const inputSpec = InputSpec.of({
     default: null,
     integer: true,
     min: 50,
-    footnote: `${i18n('Default')}: 2048`,
+    footnote: `${i18n('Default')}: 25% RAM (512 - 2048)`,
   }),
   db_max_open_files: Value.number({
     name: i18n('Database Max Open Files'),
@@ -73,6 +82,7 @@ const inputSpec = InputSpec.of({
     default: null,
     integer: true,
     min: 20,
+    max: OPEN_FILES_MAX,
     footnote: `${i18n('Default')}: 1000`,
   }),
 })

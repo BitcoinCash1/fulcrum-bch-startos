@@ -70,6 +70,9 @@ const dict = {
   // Knuth backend (actions/selectNode.ts, dependencies.ts)
   Knuth: 60,
   'Fulcrum reads the chain from Knuth over JSON-RPC, which needs JSON-RPC enabled and the full database mode': 61,
+
+  // Sync Progress (main.ts)
+  'Fulcrum has indexed every block the node has, but the node is still syncing.': 62,
 } as const
 
 export type I18nKey = keyof typeof dict
