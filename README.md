@@ -145,7 +145,8 @@ Chooses which Bitcoin Cash node Fulcrum indexes from. Run it when its task appea
 Sets the server banner and Fulcrum's performance tunables.
 
 - **What it changes:** `banner.txt` and the tunable keys in `fulcrum.conf`.
-- **Cost:** applies on restart.
+- **Cost:** a changed performance setting restarts Fulcrum. A new banner applies without a restart.
+- **Limits:** the form takes only values Fulcrum accepts. A value in `fulcrum.conf` that Fulcrum would refuse is dropped, so Fulcrum uses its default instead of failing to start.
 - **Repeat safety:** idempotent.
 - **An empty banner deletes `banner.txt`**, so clients get Fulcrum's built-in banner.
 - **The database memory setting is the one that matters** on constrained hardware; the rest rarely need changing.
@@ -179,11 +180,11 @@ Two checks.
 | Check           | Displayed as    | Method                          |
 | --------------- | --------------- | ------------------------------- |
 | `primary`       | "Electrum"      | The Electrum port is listening  |
-| `sync-progress` | "Sync Progress" | Fulcrum's own indexing progress |
+| `sync-progress` | "Sync Progress" | Fulcrum's own indexing progress, then the node's sync state |
 
 **When the selected node is not installed, Fulcrum does not start.** The service shows a single failing "Node" check saying so instead, and comes up on its own once the node publishes.
 
-**Electrum opens to wallets when Fulcrum first catches up to the selected node.** If the node itself is still syncing, the index may be behind the network tip. Until the port opens, "Sync Progress" reports Fulcrum's indexing progress.
+**Electrum opens to wallets when Fulcrum first catches up to the selected node.** If the node itself is still syncing, the index may be behind the network tip, and "Sync Progress" stays on loading until the node reports itself synced too. Until the port opens, it reports Fulcrum's indexing progress.
 
 ## Backups and Restore
 

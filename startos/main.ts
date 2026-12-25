@@ -7,6 +7,7 @@ import {
   networkDir,
   nodeNetwork,
   nodeRpcBridge,
+  nodeStillSyncing,
   readNodeRpc,
   stdoutLines,
 } from './utils'
@@ -25,6 +26,18 @@ export const main = sdk.setupMain(async ({ effects }) => {
     }))
     .const(effects)
   const node = store?.nodePackageId ?? 'bitcoincashd'
+
+  // Fulcrum reads these at its start only, so a saved change re-runs main. The
+  // keys main writes itself are left out.
+  await fulcrumConf
+    .read((conf) => ({
+      bitcoind_timeout: conf.bitcoind_timeout,
+      bitcoind_clients: conf.bitcoind_clients,
+      worker_threads: conf.worker_threads,
+      db_mem: conf.db_mem,
+      db_max_open_files: conf.db_max_open_files,
+    }))
+    .const(effects)
 
   const nodeRpc = await readNodeRpc(effects, node)
   if (!nodeRpc) {
@@ -166,7 +179,17 @@ export const main = sdk.setupMain(async ({ effects }) => {
             },
           )
 
-          if (fulcrumReady.result === 'success') return fulcrumReady
+          if (fulcrumReady.result === 'success') {
+            if (await nodeStillSyncing()) {
+              return {
+                result: 'loading',
+                message: i18n(
+                  'Fulcrum has indexed every block the node has, but the node is still syncing.',
+                ),
+              } as const
+            }
+            return fulcrumReady
+          }
 
           if (!lastSyncLog) {
             return {
