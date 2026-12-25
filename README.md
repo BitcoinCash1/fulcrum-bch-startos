@@ -179,14 +179,14 @@ The second is recurring on BCHN, BCHD and Knuth, so turning the setting back off
 
 Two checks.
 
-| Check           | Displayed as    | Method                          |
-| --------------- | --------------- | ------------------------------- |
-| `primary`       | "Electrum"      | The Electrum port is listening  |
-| `sync-progress` | "Sync Progress" | Fulcrum's own indexing progress |
+| Check           | Displayed as    | Method                                                          |
+| --------------- | --------------- | --------------------------------------------------------------- |
+| `primary`       | "Electrum"      | The Electrum port is listening                                  |
+| `sync-progress` | "Sync Progress" | Electrum is ready and the node's Blockchain Sync check is green |
 
 **When the selected node is not installed, does not publish `rpc.json` yet, or is on a chain Fulcrum cannot index, Fulcrum does not start.** The service shows a single failing "Node" check saying which instead, and comes up on its own once the node publishes a supported chain.
 
-**Electrum opens to wallets when Fulcrum first catches up to the selected node.** Until then, "Sync Progress" reports Fulcrum's indexing progress. A node that is still syncing has fewer blocks than the network, so the index may be behind the network tip, and "Sync Progress" stays on loading until the node reports itself synced too.
+**Electrum opens to wallets when Fulcrum first catches up to the selected node.** Until the port opens, "Sync Progress" reports Fulcrum's indexing progress. After it opens, "Sync Progress" and the "Sync Complete" notification wait for the selected node's Blockchain Sync check to pass.
 
 ## Backups and Restore
 

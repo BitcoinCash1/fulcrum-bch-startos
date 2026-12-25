@@ -8,43 +8,23 @@ import { IMPOSSIBLE, VersionInfo } from '@start9labs/start-sdk'
 const ALLOW_DOWNGRADE = false
 
 export const current = VersionInfo.of({
-  version: '2.1.4:4',
+  version: '2.1.4:5',
   releaseNotes: {
-    en_US: `- Fix: a health check could get stuck, and stopping the service could take longer than it should.
-- Fix: Configure accepted values that Fulcrum refuses, and Fulcrum then no longer started. Such values are no longer accepted, and saved ones are ignored.
-- Fix: a changed performance setting now takes effect when you save it. Fulcrum restarts by itself.
-- Fix: while the node is still syncing, Fulcrum no longer reports itself as synced.
-- Fix: after restoring a backup or deleting an index, Fulcrum again notifies you when the rebuilt index is ready.
-- Fix: Fulcrum no longer restarts itself right after it finishes building its index.
-- Index data left in an existing backup by older versions is removed at the next backup.`,
-    es_ES: `- Corrección: una comprobación de estado podía quedarse bloqueada y detener el servicio podía tardar más de lo debido.
-- Corrección: Configurar aceptaba valores que Fulcrum rechaza, y Fulcrum ya no arrancaba. Esos valores ya no se aceptan y los guardados se ignoran.
-- Corrección: un ajuste de rendimiento modificado se aplica ahora al guardarlo. Fulcrum se reinicia por sí solo.
-- Corrección: mientras el nodo todavía se sincroniza, Fulcrum ya no se muestra como sincronizado.
-- Corrección: tras restaurar una copia de seguridad o eliminar un índice, Fulcrum vuelve a avisarle cuando el índice reconstruido está listo.
-- Corrección: Fulcrum ya no se reinicia por sí solo justo después de terminar de construir su índice.
-- Los datos del índice que versiones anteriores dejaron en una copia de seguridad existente se eliminan en la próxima copia.`,
-    de_DE: `- Korrektur: Eine Zustandsprüfung konnte hängen bleiben, und das Stoppen des Dienstes konnte länger dauern als nötig.
-- Korrektur: Konfigurieren nahm Werte an, die Fulcrum ablehnt, und Fulcrum startete dann nicht mehr. Solche Werte werden nicht mehr angenommen, und gespeicherte werden ignoriert.
-- Korrektur: Eine geänderte Leistungseinstellung gilt jetzt, sobald Sie sie speichern. Fulcrum startet dazu von selbst neu.
-- Korrektur: Solange der Knoten noch synchronisiert, meldet Fulcrum sich nicht mehr als synchronisiert.
-- Korrektur: Nach dem Wiederherstellen eines Backups oder dem Löschen eines Index benachrichtigt Fulcrum Sie wieder, sobald der neu aufgebaute Index bereit ist.
-- Korrektur: Fulcrum startet nicht mehr von selbst neu, direkt nachdem der Index fertig aufgebaut ist.
-- Indexdaten, die ältere Versionen in einem bestehenden Backup hinterlassen haben, werden beim nächsten Backup entfernt.`,
-    pl_PL: `- Poprawka: kontrola stanu mogła się zawiesić, a zatrzymanie usługi mogło trwać dłużej, niż powinno.
-- Poprawka: akcja Konfiguruj przyjmowała wartości, które Fulcrum odrzuca, i Fulcrum przestawał się uruchamiać. Takie wartości nie są już przyjmowane, a zapisane są pomijane.
-- Poprawka: zmienione ustawienie wydajności działa teraz od razu po zapisaniu. Fulcrum sam uruchamia się ponownie.
-- Poprawka: gdy węzeł nadal się synchronizuje, Fulcrum nie zgłasza już, że jest zsynchronizowany.
-- Poprawka: po przywróceniu kopii zapasowej lub usunięciu indeksu Fulcrum znów powiadamia, gdy odbudowany indeks jest gotowy.
-- Poprawka: Fulcrum nie uruchamia się już samoczynnie ponownie zaraz po zbudowaniu indeksu.
-- Dane indeksu pozostawione w istniejącej kopii zapasowej przez starsze wersje są usuwane przy następnej kopii.`,
-    fr_FR: `- Correction : une vérification d’état pouvait rester bloquée et l’arrêt du service pouvait prendre plus de temps que nécessaire.
-- Correction : Configurer acceptait des valeurs que Fulcrum refuse, et Fulcrum ne démarrait alors plus. Ces valeurs ne sont plus acceptées et celles déjà enregistrées sont ignorées.
-- Correction : un réglage de performance modifié s’applique désormais dès son enregistrement. Fulcrum redémarre de lui-même.
-- Correction : tant que le nœud se synchronise encore, Fulcrum ne se déclare plus synchronisé.
-- Correction : après la restauration d’une sauvegarde ou la suppression d’un index, Fulcrum vous avertit à nouveau lorsque l’index reconstruit est prêt.
-- Correction : Fulcrum ne redémarre plus de lui-même juste après avoir terminé la construction de son index.
-- Les données d’index laissées dans une sauvegarde existante par d’anciennes versions sont supprimées à la prochaine sauvegarde.`,
+    en_US: `- Fix: Configure could not be saved, not even for a new banner, while a setting had a value that Fulcrum accepts but the form did not, such as a timeout of 10 seconds. The form now has the limits of Fulcrum itself, and 0 open files means no limit.
+- Fix: a refused value typed into fulcrum.conf by hand kept Fulcrum from starting again. It is now removed before every start.
+- Fix: Sync Progress and the Sync Complete notification now wait for the Blockchain Sync check of the node. Before, both could come too early while a node was catching up after some time offline.`,
+    es_ES: `- Corrección: Configurar no se podía guardar, ni siquiera para un banner nuevo, mientras un ajuste tuviera un valor que Fulcrum acepta pero el formulario no, como un tiempo de espera de 10 segundos. El formulario tiene ahora los límites del propio Fulcrum, y 0 archivos abiertos significa sin límite.
+- Corrección: un valor no admitido escrito a mano en fulcrum.conf impedía que Fulcrum volviera a arrancar. Ahora se elimina antes de cada arranque.
+- Corrección: Progreso de sincronización y la notificación Sincronización completa esperan ahora a la comprobación Sincronización de la cadena del nodo. Antes, ambas podían llegar demasiado pronto mientras un nodo se ponía al día tras un tiempo sin conexión.`,
+    de_DE: `- Korrektur: Konfigurieren ließ sich nicht speichern, nicht einmal für ein neues Banner, solange eine Einstellung einen Wert hatte, den Fulcrum annimmt, das Formular aber nicht, etwa ein Zeitlimit von 10 Sekunden. Das Formular hat jetzt die Grenzen von Fulcrum selbst, und 0 offene Dateien heißt kein Limit.
+- Korrektur: Ein abgelehnter Wert, der von Hand in fulcrum.conf eingetragen war, verhinderte, dass Fulcrum wieder startete. Er wird jetzt vor jedem Start entfernt.
+- Korrektur: Synchronisierungsfortschritt und die Benachrichtigung Synchronisierung abgeschlossen warten jetzt auf die Prüfung Blockchain-Synchronisierung des Knotens. Bisher konnten beide zu früh kommen, während ein Knoten nach einer Pause aufholte.`,
+    pl_PL: `- Poprawka: akcji Konfiguruj nie dało się zapisać, nawet dla nowego banera, gdy ustawienie miało wartość, którą Fulcrum przyjmuje, a formularz nie, na przykład limit czasu 10 sekund. Formularz ma teraz limity samego Fulcrum, a 0 otwartych plików oznacza brak limitu.
+- Poprawka: odrzucana wartość wpisana ręcznie do fulcrum.conf uniemożliwiała ponowne uruchomienie Fulcrum. Teraz jest usuwana przed każdym uruchomieniem.
+- Poprawka: Postęp synchronizacji i powiadomienie Synchronizacja zakończona czekają teraz na kontrolę Synchronizacja łańcucha węzła. Wcześniej mogły pojawić się za wcześnie, gdy węzeł nadrabiał zaległości po przerwie.`,
+    fr_FR: `- Correction : Configurer ne pouvait pas être enregistré, pas même pour une nouvelle bannière, tant qu’un réglage avait une valeur que Fulcrum accepte mais pas le formulaire, comme un délai de 10 secondes. Le formulaire a désormais les limites de Fulcrum lui-même, et 0 fichier ouvert signifie aucune limite.
+- Correction : une valeur refusée, saisie à la main dans fulcrum.conf, empêchait Fulcrum de redémarrer. Elle est désormais retirée avant chaque démarrage.
+- Correction : Progression de la synchronisation et la notification Synchronisation terminée attendent désormais le contrôle Synchronisation de la chaîne du nœud. Auparavant, les deux pouvaient arriver trop tôt pendant qu’un nœud rattrapait son retard après une période hors ligne.`,
   },
   migrations: {
     up: async ({ effects }) => {},
