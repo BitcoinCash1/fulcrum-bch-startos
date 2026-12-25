@@ -65,12 +65,11 @@ const inputSpec = InputSpec.of({
   db_mem: Value.number({
     name: i18n('Database Memory (MiB)'),
     description: i18n(
-      'Target memory for the RocksDB cache. Leave empty to let Fulcrum choose based on system RAM.',
+      'Target memory for the RocksDB cache. Leave empty to let Fulcrum choose based on system RAM for the index build and to have it lowered automatically once the index is complete. Raise it for faster queries at the cost of RAM.',
     ),
     required: false,
     default: null,
     ...performanceLimits.db_mem,
-    footnote: `${i18n('Default')}: 25% RAM (512 - 2048)`,
   }),
   db_max_open_files: Value.number({
     name: i18n('Database Max Open Files'),
@@ -79,6 +78,16 @@ const inputSpec = InputSpec.of({
     default: null,
     ...performanceLimits.db_max_open_files,
     footnote: `${i18n('Default')}: 1000`,
+  }),
+  max_history: Value.number({
+    name: i18n('Max Address History'),
+    description: i18n(
+      'Largest number of transactions Fulcrum will report for a single address. An address busier than this returns an empty or partial history, balance and coin list rather than an error, so a wallet holding one shows the funds as missing. Raise this if an address you use has a very long history; the limit exists to bound the memory and time a single request can cost.',
+    ),
+    required: false,
+    default: null,
+    ...performanceLimits.max_history,
+    footnote: `${i18n('Default')}: 125000`,
   }),
 })
 

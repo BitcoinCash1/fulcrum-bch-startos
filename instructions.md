@@ -19,20 +19,25 @@ Fulcrum indexes a Bitcoin Cash chain from a full node. Fulcrum asks you to choos
 3. **Answer the prompt that then appears on the node.** For Bitcoin Cash Node and Bitcoin Cash Daemon it turns on the full transaction index and turns pruning off, which Fulcrum needs. For Flowee it registers the login Fulcrum will use. For Knuth it turns JSON-RPC on and sets the full database mode.
 4. **Start Fulcrum.** It begins indexing immediately. A full mainnet index takes several hours. **Sync Progress** reports the index build, and **Sync Complete** waits for Electrum to be ready and for the node's **Blockchain Sync** check to pass.
 
-Fulcrum starts accepting wallet connections once it catches up with the blocks the node has.
+Fulcrum starts accepting wallet connections once it catches up with the blocks the node has. When the index is complete, Fulcrum restarts once, because it needs less memory from then on.
 
 ## Using Fulcrum BCH
 
 ### Connecting a wallet
 
-Fulcrum serves the Electrum protocol on the **Electrum** interface. Copy its address from the Dashboard and give it to your wallet as a server, keeping the port that comes with it.
+Fulcrum serves the Electrum protocol on the **Electrum** interface. Copy an address from the Dashboard and give its host and port to your wallet as a server. Take the port from the address, because StartOS assigns it.
 
-The interface is plaintext TCP, so a wallet that only connects over SSL cannot use it. To connect from outside your LAN, install Tor, add a Tor address to the **Electrum** interface, and give your wallet that address.
+- **`tcp://` addresses are not encrypted.** Turn SSL off in your wallet. Use them on a network you trust, or over Tor, which encrypts by itself.
+- **`ssl://` addresses are encrypted.** Turn SSL on in your wallet. It also has to trust the certificate of your StartOS server: the [Start9 guide to connecting a wallet](https://docs.start9.com/bitcoin-guides/connecting-wallets) shows how. The guide is written for Bitcoin. Electron Cash needs the same file as Electrum there, in its own data folder: `~/.electron-cash` on Linux and macOS, `%APPDATA%\ElectronCash` on Windows.
+
+To connect from outside your LAN, install Tor, add a Tor address to the **Electrum** interface, and give your wallet that address.
 
 ### Actions
 
 - **Select Node Backend** — change which node Fulcrum indexes from. Fulcrum restarts against the new node; if that node is on a different chain, the index for that chain is built from scratch.
-- **Configure** — set the banner your Electrum clients see on connect, and tune Fulcrum's RPC timeout, RPC client count, worker threads, database memory and open-file limit. Saving a changed performance setting restarts Fulcrum. Leave a field empty to let Fulcrum choose for itself; an empty banner gives clients Fulcrum's built-in one.
+- **Configure** — set the banner your Electrum clients see on connect, and tune Fulcrum's RPC timeout, RPC client count, worker threads, database memory, open-file limit and address history limit. Saving a changed performance setting restarts Fulcrum. Leave a field empty to let Fulcrum choose for itself; an empty banner gives clients Fulcrum's built-in one.
+  - **Database Memory**, left empty, is up to 2048 MiB while Fulcrum builds an index and 512 MiB once the index is complete. A value you set stays as it is.
+  - **Max Address History** is the largest number of transactions Fulcrum reports for one address, 125000 if left empty. A busier address shows an empty or partial history, balance and coin list in your wallet, although the funds are still on the chain. Raise the limit if you use such an address.
 - **Delete Chain Index** — free the disk one chain's index is using. Fulcrum has to be stopped first, because it holds the database open while it runs. The index is rebuilt the next time Fulcrum runs on that chain.
 
 ## Limitations

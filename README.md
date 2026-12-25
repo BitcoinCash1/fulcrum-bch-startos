@@ -78,11 +78,15 @@ Three models. The config's fields split between pinned and tunable, and the stor
 
 **`banner.txt` is seeded at install.** Configure with the banner left empty deletes it, and Fulcrum then serves its built-in banner (`Connected to a Fulcrum … server`).
 
-**User-tunable:** the RPC timeout and client count, worker threads, database memory, and open-file limit.
+**Per-IP limits:** the host's bridge address, `10.0.3.1`, is exempt from Fulcrum's per-IP limits (12 connections at a time), along with loopback. Every connection from the server itself, from another service or through Tor reaches Fulcrum from it, so without the exemption all of them would share one limit. LAN clients reach Fulcrum with their own addresses, over TLS too, and keep the limit.
+
+**User-tunable:** the RPC timeout and client count, worker threads, database memory, open-file limit, and the longest address history Fulcrum reports.
+
+**Database memory is lowered once an index is complete.** Fulcrum's own default, a quarter of the RAM between 512 and 2048 MiB, is for the build. When a chain's index is complete, the package marks that chain in the store and restarts Fulcrum once; from then on it starts Fulcrum with `--db_mem 512` on that chain. A value set in Configure turns this off. It is an argument rather than a line in `fulcrum.conf`, so an empty field in Configure stays empty.
 
 **The node address is omitted rather than defaulted when the node is absent.** Fulcrum then has no node line at all instead of one pointing somewhere that cannot answer, and the reactive read heals it in when the node appears.
 
-`store.json` holds the selected node, whether that selection has been confirmed, a notification flag, and **a Flowee credential**. That last one is there because of an asymmetry between the nodes: BCHN, BCHD and Knuth publish their own credentials in `rpc.json`, which the package reads off the mount, while **Flowee authenticates against hashed entries and cannot hand a password back** — so the package mints one here and registers it on Flowee instead.
+`store.json` holds the selected node, whether that selection has been confirmed, which chains have a complete index, and **a Flowee credential**. That last one is there because of an asymmetry between the nodes: BCHN, BCHD and Knuth publish their own credentials in `rpc.json`, which the package reads off the mount, while **Flowee authenticates against hashed entries and cannot hand a password back** — so the package mints one here and registers it on Flowee instead.
 
 ## Dependencies
 
@@ -105,13 +109,15 @@ A node you are _not_ on is not a dependency, so its tasks are hidden and block n
 
 ## Network Access and Interfaces
 
-One interface, and it is plaintext on purpose.
+One interface, published in plain and over TLS.
 
-| Interface | Id         | Type | Port  | Description                                         |
-| --------- | ---------- | ---- | ----- | --------------------------------------------------- |
-| Electrum  | `electrum` | api  | 50001 | The Electrum protocol, for wallets and BCH Explorer |
+| Interface | Id         | Type | Port  | Preferred external ports     | Description                                         |
+| --------- | ---------- | ---- | ----- | ---------------------------- | --------------------------------------------------- |
+| Electrum  | `electrum` | api  | 50001 | 50001 (`tcp`), 50002 (`ssl`) | The Electrum protocol, for wallets and BCH Explorer |
 
-**No TLS address is published alongside it**, unlike the Bitcoin Fulcrum package. BCH Explorer reads this binding's bridge address without asking for a scheme, so publishing both would leave which of the two it dials undefined. One address means one answer.
+**StartOS terminates TLS**, so Fulcrum itself listens on the plain port only. The external ports are assigned by StartOS and differ from the preferred ones when those are taken.
+
+**The plain address stays beside the TLS one**, unlike in the Bitcoin Fulcrum package, where it is reachable from the server itself only: wallets already connect to it. A package that dials Fulcrum asks `getBridgeAddress` for `ssl: false`.
 
 ## Installation and First-Run Flow
 
@@ -125,7 +131,7 @@ Once selected, the sequence is:
 
 **The chain is followed, not chosen here.** Switching the node's chain moves Fulcrum with it, onto that chain's own index directory. If the node moves to a chain Fulcrum cannot index (one not in `NETWORKS`), Fulcrum does not start: the failing "Node" check names the chain the node reports, and Fulcrum comes up on its own once the node is back on a supported chain.
 
-A notification is sent when the index first completes.
+A notification is sent when a chain's index first completes, and Fulcrum restarts once to give back the memory it needed for the build (see [File Models](#file-models)).
 
 ## Actions
 
@@ -151,14 +157,15 @@ Sets the server banner and Fulcrum's performance tunables.
 - **Limits:** the form takes only values Fulcrum accepts. A value in `fulcrum.conf` that Fulcrum would refuse is dropped, so Fulcrum uses its default instead of failing to start.
 - **Repeat safety:** idempotent.
 - **An empty banner deletes `banner.txt`**, so clients get Fulcrum's built-in banner.
-- **The database memory setting is the one that matters** on constrained hardware; the rest rarely need changing.
+- **The database memory setting is the one that matters** on constrained hardware; the rest rarely need changing. A value set here is never changed by the package.
+- **Max Address History** is Fulcrum's `max_history`. An address with more transactions gets an empty or partial history, balance and coin list, not an error.
 
 ### Delete Chain Index — Maintenance group
 
 Deletes the index for a chosen chain.
 
 - **When to run it:** **only while stopped.** No chain is preselected.
-- **What it changes:** removes that chain's directory from the volume.
+- **What it changes:** removes that chain's directory from the volume, and its mark in the store, so the rebuild runs with the memory for a build and is announced.
 - **Cost:** **the index has to be rebuilt from scratch** — hours to days on mainnet.
 - **Repeat safety:** idempotent, but destructive. Use it to reclaim space from a chain you no longer follow, or to recover from a corrupted index.
 
@@ -200,15 +207,17 @@ The Flowee credential is in the backup, so a restored install still authenticate
 
 1. **The index is not backed up.** A restore means re-indexing.
 2. **The node must be unpruned with a full transaction index**, enforced by a recurring task on the node.
-3. **No TLS on the Electrum interface**, deliberately, so dependents have exactly one address to dial.
+3. **The Electrum interface has a plain and a TLS address**; a dependent has to ask for the one it wants.
 4. **Peering and announcement are off.** This server does not join the Electrum peer network.
 5. **The chain follows the node.** It is not selectable here.
 6. **Only the four packaged Bitcoin Cash nodes are supported**; an external node cannot be used.
 7. **BCHD is reached through its plaintext proxy**, not its native TLS RPC, so its self-signed certificate never has to be trusted here.
 
+**Four behaviours match Start9's own Fulcrum package for Bitcoin**, [`Start9Labs/fulcrum-startos`](https://github.com/Start9Labs/fulcrum-startos): the per-IP exemption of the host's bridge address, 512 MiB of database memory once the index is complete, a TLS address on the Electrum interface, and Max Address History. This package differs in two points: it lowers the memory per chain, because it keeps an index per chain, and it leaves the plain address reachable.
+
 ## Upstream Updates
 
-`check-upstream.yml` looks for a new Fulcrum release daily. When one appears, `scripts/auto-bump.sh` sets `startos/versions/current.ts` to `<upstream>:0`, resets `ALLOW_DOWNGRADE` to `false`, updates the image tag in the manifest, commits the bump to `master` with the write deploy key in `AUTO_BUMP_DEPLOY_KEY` (`scripts/with-deploy-key.sh`; the ruleset rejects a `GITHUB_TOKEN` push), and that push starts Tag and Release, which builds and publishes the new version. Package-only fixes bump the revision after the colon by hand.
+`check-upstream.yml` looks for a new Fulcrum release daily. When one appears, `scripts/auto-bump.sh` sets `startos/versions/current.ts` to `<upstream>:0`, resets `ALLOW_DOWNGRADE` to `false`, moves a version that carries a migration into its own file, updates the image tag in the manifest, commits the bump to `master` with the write deploy key in `AUTO_BUMP_DEPLOY_KEY` (`scripts/with-deploy-key.sh`; the ruleset rejects a `GITHUB_TOKEN` push), and that push starts Tag and Release, which builds and publishes the new version. Package-only fixes bump the revision after the colon by hand.
 
 ---
 
@@ -235,7 +244,7 @@ dependencies: # all optional; exactly one is enabled, whichever is selected
   - flowee # health check: primary
   - knuth-bch # health check: primary
 interfaces:
-  electrum: { type: api, port: 50001 } # plaintext only, no TLS leg
+  electrum: { type: api, port: 50001 } # plain, and TLS terminated by StartOS (50002 preferred)
 actions:
   - select-node
   - configure
