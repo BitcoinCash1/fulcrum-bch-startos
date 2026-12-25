@@ -177,14 +177,14 @@ The second is recurring on BCHN and BCHD, so turning either setting back off bri
 
 Two checks.
 
-| Check           | Displayed as    | Method                          |
-| --------------- | --------------- | ------------------------------- |
-| `primary`       | "Electrum"      | The Electrum port is listening  |
-| `sync-progress` | "Sync Progress" | Fulcrum's own indexing progress, then the node's sync state |
+| Check           | Displayed as    | Method                                                           |
+| --------------- | --------------- | ---------------------------------------------------------------- |
+| `primary`       | "Electrum"      | The Electrum port is listening                                   |
+| `sync-progress` | "Sync Progress" | Electrum is ready and the node's Blockchain Sync check is green  |
 
 **When the selected node is not installed, Fulcrum does not start.** The service shows a single failing "Node" check saying so instead, and comes up on its own once the node publishes.
 
-**Electrum opens to wallets when Fulcrum first catches up to the selected node.** If the node itself is still syncing, the index may be behind the network tip, and "Sync Progress" stays on loading until the node reports itself synced too. Until the port opens, it reports Fulcrum's indexing progress.
+**Electrum opens to wallets when Fulcrum first catches up to the selected node.** Until the port opens, "Sync Progress" reports Fulcrum's indexing progress. After it opens, "Sync Progress" and the "Sync Complete" notification wait for the selected node's Blockchain Sync check to pass.
 
 ## Backups and Restore
 

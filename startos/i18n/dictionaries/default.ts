@@ -44,10 +44,10 @@ const dict = {
   'More clients can speed up the index build, but only if the node accepts as many concurrent RPC requests. Keep it at or below the number of CPU cores.': 35,
   'Worker Threads (0 for auto)': 36,
   '0 uses every CPU core, which keeps Fulcrum most responsive. Set a number to cap how much of the CPU Fulcrum can take.': 37,
-  'Database Memory (MB)': 38,
-  'Upper bound on memory used by the RocksDB cache. Increase for faster queries at the cost of RAM.': 39,
+  'Database Memory (MiB)': 38,
+  'Target memory for the RocksDB cache. Leave empty to let Fulcrum choose based on system RAM.': 39,
   'Database Max Open Files': 40,
-  'Raise this if Fulcrum logs complaints about too many open files.': 41,
+  'Enter 0 for no limit, or at least ${min} open files.': 41,
   Default: 42,
   // actions/deleteNetworkIndex.ts
   'Delete Chain Index': 43,
@@ -67,7 +67,7 @@ const dict = {
   'Index Deleted': 57,
   'The ${chain} index is gone. Fulcrum rebuilds it the next time it runs on that chain.': 58,
   Node: 59,
-  'Fulcrum has indexed every block the node has, but the node is still syncing.': 60,
+  'Waiting for the node to report that it is synced.': 60,
 } as const
 
 export type I18nKey = keyof typeof dict

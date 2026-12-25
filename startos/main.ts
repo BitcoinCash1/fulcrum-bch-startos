@@ -1,4 +1,4 @@
-import { fulcrumConf } from './fileModels/fulcrum.conf'
+import { fulcrumConf, readPerformanceSettings } from './fileModels/fulcrum.conf'
 import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
@@ -7,7 +7,6 @@ import {
   networkDir,
   nodeNetwork,
   nodeRpcBridge,
-  nodeStillSyncing,
   readNodeRpc,
   stdoutLines,
 } from './utils'
@@ -26,18 +25,6 @@ export const main = sdk.setupMain(async ({ effects }) => {
     }))
     .const(effects)
   const node = store?.nodePackageId ?? 'bitcoincashd'
-
-  // Fulcrum reads these at its start only, so a saved change re-runs main. The
-  // keys main writes itself are left out.
-  await fulcrumConf
-    .read((conf) => ({
-      bitcoind_timeout: conf.bitcoind_timeout,
-      bitcoind_clients: conf.bitcoind_clients,
-      worker_threads: conf.worker_threads,
-      db_mem: conf.db_mem,
-      db_max_open_files: conf.db_max_open_files,
-    }))
-    .const(effects)
 
   const nodeRpc = await readNodeRpc(effects, node)
   if (!nodeRpc) {
@@ -106,13 +93,10 @@ export const main = sdk.setupMain(async ({ effects }) => {
   const datadir = networkDir(network)
   await primarySub.exec(['mkdir', '-p', datadir])
 
-  await fulcrumConf.merge(effects, {
-    datadir,
-    // An absent node is left absent rather than pointed at an address that
-    // cannot answer; the bridge read heals when it returns.
-    bitcoind: bitcoind ?? undefined,
-  })
-
+  // Fulcrum reads these at its start only, so a saved change re-runs main. The
+  // keys main writes itself are left out.
+  await readPerformanceSettings.const(effects)
+  const nodeStatus = sdk.getStatus(effects, { packageId: node })
   let lastSyncLog: string | null = null
   let syncNotified =
     (await storeJson.read((s) => s.syncNotified).once()) ?? false
@@ -124,6 +108,12 @@ export const main = sdk.setupMain(async ({ effects }) => {
         // The SDK calls fn on every respawn, so a restarted Fulcrum reports no stale sync line.
         fn: async () => {
           lastSyncLog = null
+          await fulcrumConf.merge(effects, {
+            datadir,
+            // An absent node is left absent rather than pointed at an address that
+            // cannot answer; the bridge read heals when it returns.
+            bitcoind: bitcoind ?? undefined,
+          })
           return {
             command: ['Fulcrum', '--ts-format', 'none', '/data/fulcrum.conf'],
             env: credentials,
@@ -180,15 +170,13 @@ export const main = sdk.setupMain(async ({ effects }) => {
           )
 
           if (fulcrumReady.result === 'success') {
-            if (await nodeStillSyncing()) {
-              return {
-                result: 'loading',
-                message: i18n(
-                  'Fulcrum has indexed every block the node has, but the node is still syncing.',
-                ),
-              } as const
-            }
-            return fulcrumReady
+            const nodeSync = (await nodeStatus.once())?.health['sync-progress']
+            if (nodeSync?.result === 'success') return fulcrumReady
+
+            return {
+              result: 'loading',
+              message: i18n('Waiting for the node to report that it is synced.'),
+            } as const
           }
 
           if (!lastSyncLog) {

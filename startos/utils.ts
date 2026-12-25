@@ -27,13 +27,8 @@ const nodeRpcJson = FileHelper.json(
     network: z.string().optional().catch(undefined),
     rpcUser: z.string().optional().catch(undefined),
     rpcPassword: z.string().optional().catch(undefined),
-    fullySynced: z.boolean().optional().catch(undefined),
   }),
 )
-
-/** BCHD does not tell Fulcrum that it is still syncing, but every node publishes it. */
-export const nodeStillSyncing = () =>
-  nodeRpcJson.read((rpc) => rpc.fullySynced === false).once()
 
 /**
  * The chain the selected node is on and, on BCHN and BCHD, its RPC login, as

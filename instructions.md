@@ -1,6 +1,6 @@
 # Fulcrum BCH
 
-Fulcrum indexes a Bitcoin Cash chain from a full node, so a node has to be installed and fully synced before Fulcrum is of any use. Pick that node first — Fulcrum asks you to as soon as it installs — because switching later means building the index again.
+Fulcrum indexes a Bitcoin Cash chain from a full node. Fulcrum asks you to choose that node as soon as it installs.
 
 ## Documentation
 
@@ -17,9 +17,9 @@ Fulcrum indexes a Bitcoin Cash chain from a full node, so a node has to be insta
 1. **Install a Bitcoin Cash node and let it finish syncing.** Bitcoin Cash Node, Bitcoin Cash Daemon and Flowee the Hub all work.
 2. **Answer the Select Node Backend prompt** that Fulcrum raises after install, choosing the node you installed.
 3. **Answer the prompt that then appears on the node.** For Bitcoin Cash Node and Bitcoin Cash Daemon it turns on the full transaction index and turns pruning off, which Fulcrum needs. For Flowee it registers the login Fulcrum will use.
-4. **Start Fulcrum.** It begins indexing immediately. A full mainnet index takes several hours — the **Sync Progress** health check reports how far along it is, and you will get a notification when it finishes.
+4. **Start Fulcrum.** It begins indexing immediately. A full mainnet index takes several hours. **Sync Progress** reports the index build, and **Sync Complete** waits for Electrum to be ready and for the node's **Blockchain Sync** check to pass.
 
-Fulcrum will not accept wallet connections until the index has caught up.
+Fulcrum starts accepting wallet connections once it catches up with the blocks the node has.
 
 ## Using Fulcrum BCH
 
