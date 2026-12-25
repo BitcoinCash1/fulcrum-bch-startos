@@ -16,9 +16,11 @@ export const { createBackup, restoreInit } = sdk.setupBackups(async () =>
         '/testnet',
       ],
     })
-    // store.json comes back without the index, so the rebuild has to be able to
-    // announce itself again.
+    // store.json comes back without the indexes it calls complete.
     .setPostRestore(async (effects) => {
-      await storeJson.merge(effects, { syncNotified: false })
+      await storeJson.update(
+        effects,
+        (store) => store && { ...store, indexed: {} },
+      )
     }),
 )
