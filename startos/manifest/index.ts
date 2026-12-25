@@ -13,7 +13,7 @@ export const manifest = setupManifest({
   volumes: ['main'],
   images: {
     main: {
-      source: { dockerTag: 'cculianu/fulcrum:v2.1.1' },
+      source: { dockerTag: 'cculianu/fulcrum:v2.1.4' },
       arch: ['x86_64', 'aarch64'],
       emulateMissing: false,
     },
