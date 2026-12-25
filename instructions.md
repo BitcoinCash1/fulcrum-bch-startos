@@ -17,9 +17,9 @@ Fulcrum indexes a Bitcoin Cash chain from a full node. Fulcrum asks you to choos
 1. **Install a Bitcoin Cash node and let it finish syncing.** Bitcoin Cash Node, Bitcoin Cash Daemon, Flowee the Hub and Knuth all work.
 2. **Answer the Select Node Backend prompt** that Fulcrum raises after install, choosing the node you installed.
 3. **Answer the prompt that then appears on the node.** For Bitcoin Cash Node and Bitcoin Cash Daemon it turns on the full transaction index and turns pruning off, which Fulcrum needs. For Flowee it registers the login Fulcrum will use. For Knuth it turns JSON-RPC on and sets the full database mode.
-4. **Start Fulcrum.** It begins indexing immediately. A full mainnet index takes several hours. **Sync Progress** reports the index build, and **Sync Complete** waits for Electrum to be ready and for the node's **Blockchain Sync** check to pass.
+4. **Start Fulcrum.** It begins indexing immediately. A full mainnet index takes several hours. **Sync Progress** reports the index build. The **Sync Complete** notification comes when the index has caught up with the node and the node's **Blockchain Sync** check passes.
 
-Fulcrum starts accepting wallet connections once it catches up with the blocks the node has. When the index is complete, Fulcrum restarts once, because it needs less memory from then on.
+Fulcrum starts accepting wallet connections once it catches up with the blocks the node has. When the index is complete, Fulcrum restarts once, because it needs less memory from then on. If you set **Database Memory** yourself, it does not restart.
 
 ## Using Fulcrum BCH
 
@@ -28,7 +28,7 @@ Fulcrum starts accepting wallet connections once it catches up with the blocks t
 Fulcrum serves the Electrum protocol on the **Electrum** interface. Copy an address from the Dashboard and give its host and port to your wallet as a server. Take the port from the address, because StartOS assigns it.
 
 - **`tcp://` addresses are not encrypted.** Turn SSL off in your wallet. Use them on a network you trust, or over Tor, which encrypts by itself.
-- **`ssl://` addresses are encrypted.** Turn SSL on in your wallet. It also has to trust the certificate of your StartOS server: the [Start9 guide to connecting a wallet](https://docs.start9.com/bitcoin-guides/connecting-wallets) shows how. The guide is written for Bitcoin. Electron Cash needs the same file as Electrum there, in its own data folder: `~/.electron-cash` on Linux and macOS, `%APPDATA%\ElectronCash` on Windows.
+- **`ssl://` addresses are encrypted.** Turn SSL on in your wallet. It also has to trust the certificate of your StartOS server: [this section of a Start9 guide](https://docs.start9.com/bitcoin-guides/connecting-wallets#making-your-wallet-trust-the-certificate) shows how. The guide is about the Bitcoin package, which has only encrypted addresses. Electron Cash needs the same file as Electrum there, in its own data folder: `~/.electron-cash` on Linux and macOS, `%APPDATA%\ElectronCash` on Windows.
 
 To connect from outside your LAN, install Tor, add a Tor address to the **Electrum** interface, and give your wallet that address.
 
