@@ -177,10 +177,10 @@ The second is recurring on BCHN and BCHD, so turning either setting back off bri
 
 Two checks.
 
-| Check           | Displayed as    | Method                                                           |
-| --------------- | --------------- | ---------------------------------------------------------------- |
-| `primary`       | "Electrum"      | The Electrum port is listening                                   |
-| `sync-progress` | "Sync Progress" | Electrum is ready and the node's Blockchain Sync check is green  |
+| Check           | Displayed as    | Method                                                          |
+| --------------- | --------------- | --------------------------------------------------------------- |
+| `primary`       | "Electrum"      | The Electrum port is listening                                  |
+| `sync-progress` | "Sync Progress" | Electrum is ready and the node's Blockchain Sync check is green |
 
 **When the selected node is not installed, Fulcrum does not start.** The service shows a single failing "Node" check saying so instead, and comes up on its own once the node publishes.
 
