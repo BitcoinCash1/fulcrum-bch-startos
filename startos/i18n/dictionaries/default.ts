@@ -45,7 +45,7 @@ const dict = {
   'Worker Threads (0 for auto)': 36,
   '0 uses every CPU core, which keeps Fulcrum most responsive. Set a number to cap how much of the CPU Fulcrum can take.': 37,
   'Database Memory (MiB)': 38,
-  'Target memory for the RocksDB cache. Leave empty to let Fulcrum choose based on system RAM.': 39,
+  'Target memory for the RocksDB cache. Leave empty to let Fulcrum choose based on system RAM for the index build and to have it lowered automatically once the index is complete. Raise it for faster queries at the cost of RAM.': 39,
   'Database Max Open Files': 40,
   'Enter 0 for no limit, or at least ${min} open files.': 41,
   Default: 42,
@@ -73,6 +73,11 @@ const dict = {
 
   // Sync Progress (main.ts)
   'Waiting for the node to report that it is synced.': 62,
+  'Fulcrum has finished building its address index. It is restarting once to apply a lower database memory setting, after which the Electrum server is ready.': 63,
+
+  // actions/configure.ts
+  'Max Address History': 64,
+  'Largest number of transactions Fulcrum will report for a single address. An address busier than this returns an empty or partial history, balance and coin list rather than an error, so a wallet holding one shows the funds as missing. Raise this if an address you use has a very long history; the limit exists to bound the memory and time a single request can cost.': 65,
 } as const
 
 export type I18nKey = keyof typeof dict

@@ -34,12 +34,12 @@ verified, tried, and decided belongs in the commit message and the PR body.
 
 ## This repo
 
-- **This is the Bitcoin Cash Fulcrum, distinct from `fulcrum`, the Bitcoin one.** Don't copy changes between them without checking; their node backends and interface shapes differ.
+- **This is the Bitcoin Cash Fulcrum, distinct from `fulcrum`, the Bitcoin one.** Don't copy changes between them without checking; their node backends and interface shapes differ. Four behaviours follow `Start9Labs/fulcrum-startos` on purpose: the per-IP exemption of `10.0.3.1`, 512 MiB of database memory once the index is complete, the TLS address, and Max Address History. Look there first before you change one of them.
 - **Mount only the node's `public` volume, never its `main`, and keep the `rpc.json` read `.const()`.** That read is what restarts Fulcrum on a chain switch: the old RPC binding is left disabled, and a disabled binding still resolves, so the bridge address never signals it. Dial BCHD through its `rpc-plaintext` proxy, never its native TLS RPC, which would need its self-signed certificate trusted. BCHN does not export its RPC host id, so `'rpc'` is a literal in `startos/utils.ts`.
 - **Knuth is wired like BCHN.** It publishes the same `public/rpc/rpc.json` (from `knuth-bch` 1.10.0:1), and `knuth-bch-startos/startos/utils` exports `networkPorts` and `rpcInterfaceId` (`'rpc'`); its RPC port moves per chain. Fulcrum requires its `primary` and uses only Knuth's public exports and autoconfig inputs (JSON-RPC on, full database mode), never its internal daemons. The npm dependency points at `BitcoinCash1/knuth-bch-startos#next`: Start9-Community's copy is still on start-sdk 2.0.9 and does not type-check against 5.0.1.
 - **Never throw from `main` for a node state that will change by itself** (not published yet, unknown chain): StartOS retries a failed `main` every few seconds. Return the failing `node` check instead and let the `.const()` reads re-run `main`. Anything that can fail after `primarySub` is created stays inside the `try` that destroys it.
 - **Add a chain in `NETWORKS` (`startos/utils.ts`) only.** The datadir, backup excludes and Delete Chain Index picker all derive from it; never merge two chains' directories, since a Fulcrum database refuses to open on another chain.
-- **Leave `fulcrum.conf`'s performance keys optional.** Unset keys are omitted so Fulcrum applies its own defaults; a `.catch(<number>)` hard-codes upstream's values here and goes stale.
+- **Leave `fulcrum.conf`'s performance keys optional.** Unset keys are omitted so Fulcrum applies its own defaults; a `.catch(<number>)` hard-codes upstream's values here and goes stale. That is why the lower database memory for a complete index is an argument in `main.ts` and not a line in the file: there it would look like the user's own value.
 
 ## Repository conventions
 
@@ -90,6 +90,8 @@ near-replica of that copy: every difference must be one of those listed below.
   the limits of the performance settings, which also drop refused values from
   `fulcrum.conf`, their live re-read in `main.ts`, and Sync Progress waiting
   for a node that is still syncing; the sync notice after Delete Chain Index;
+  the four behaviours that follow `Start9Labs/fulcrum-startos` (named at the top
+  of this file), until the Start9-Community copy has them;
   `ALLOW_DOWNGRADE` in `current.ts`; `check-upstream.yml` +
   `scripts/auto-bump.sh` (daily upstream check, commits the bump to `master`
   through `scripts/with-deploy-key.sh`, whose push starts Tag and Release);

@@ -4,15 +4,14 @@ import { electrumHostId, electrumInterfaceId, electrumPort } from './utils'
 
 export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
   const multiHost = sdk.MultiHost.of(effects, electrumHostId)
-  // Plaintext only. BCH Explorer reads this binding's bridge address without
-  // asking for a scheme, so publishing a TLS address alongside it would leave
-  // which of the two it dials undefined.
+  // The plain address stays beside the TLS one for the wallets that already use
+  // it. A package that dials Fulcrum asks getBridgeAddress for `ssl: false`.
   const electrumOrigin = await multiHost.bindPort(electrumPort, {
     protocol: null,
     transport: 'tcp',
     preferredExternalPort: electrumPort,
     secure: { ssl: false },
-    addSsl: null,
+    addSsl: { preferredExternalPort: 50002, alpn: null },
   })
 
   const electrum = sdk.createInterface(effects, {
@@ -23,7 +22,8 @@ export const setInterfaces = sdk.setupInterfaces(async ({ effects }) => {
     ),
     type: 'api',
     masked: false,
-    schemeOverride: null,
+    // Without a scheme nothing would tell the two addresses apart.
+    schemeOverride: { ssl: 'ssl', noSsl: 'tcp' },
     username: null,
     path: '',
     query: {},
