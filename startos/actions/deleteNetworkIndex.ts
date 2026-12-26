@@ -62,8 +62,9 @@ export const deleteNetworkIndex = sdk.Action.withInput(
       }
     }
 
-    await rm(path, { recursive: true, force: true })
+    // First, so that an interrupted run leaves no mark for an index that is gone.
     await storeJson.merge(effects, { indexed: { [input.network]: false } })
+    await rm(path, { recursive: true, force: true })
 
     return {
       version: '1' as const,

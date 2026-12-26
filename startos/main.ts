@@ -119,6 +119,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
   const nodeStatus = sdk.getStatus(effects, { packageId: node })
   let lastSyncLog: string | null = null
+  // BCHD up to 0.22.4 does not tell Fulcrum that it is still in its first sync,
+  // so Fulcrum opens its port early there and then falls behind.
+  let behind = false
   let indexed =
     (await storeJson.read((s) => s.indexed[network]).once()) ?? false
   // Passed as an argument, so that the field stays empty in Configure.
@@ -133,6 +136,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
         // The SDK calls fn on every respawn, so a restarted Fulcrum reports no stale sync line.
         fn: async () => {
           lastSyncLog = null
+          behind = false
           await fulcrumConf.merge(effects, {
             datadir,
             // An absent node is left absent rather than pointed at an address that
@@ -151,6 +155,9 @@ export const main = sdk.setupMain(async ({ effects }) => {
             onStdout: stdoutLines((line) => {
               if (line.startsWith('<Controller>')) {
                 lastSyncLog = line.slice('<Controller>'.length).trim()
+                // `Block height 5, downloading new blocks ...`, then `Block height 5, up-to-date`
+                const state = /^Block height \d+, (.+)$/.exec(lastSyncLog)?.[1]
+                if (state) behind = state !== 'up-to-date'
               }
             }),
             // Until start-sdk 4.1.0, onStdout alone pipes stderr too, and unread it fills and blocks Fulcrum.
@@ -202,14 +209,17 @@ export const main = sdk.setupMain(async ({ effects }) => {
 
           if (fulcrumReady.result === 'success') {
             const nodeSync = (await nodeStatus.once())?.health['sync-progress']
-            if (nodeSync?.result === 'success') return fulcrumReady
-
-            return {
-              result: 'loading',
-              message: i18n(
-                'Waiting for the node to report that it is synced.',
-              ),
-            } as const
+            if (nodeSync?.result !== 'success') {
+              return {
+                result: 'loading',
+                message: i18n(
+                  'Waiting for the node to report that it is synced.',
+                ),
+              } as const
+            }
+            // Only until the index has been complete once: every new block puts
+            // Fulcrum behind for a moment.
+            if (indexed || !behind) return fulcrumReady
           }
 
           if (!lastSyncLog) {

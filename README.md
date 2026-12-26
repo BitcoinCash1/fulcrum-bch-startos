@@ -70,9 +70,9 @@ Three models. The config's fields split between pinned and tunable, and the stor
 | -------------- | ------ | ------------------------- | ----------------------------- |
 | `fulcrum.conf` | INI    | Yes — `FileHelper.ini`    | Init, `main`, and the actions |
 | `banner.txt`   | text   | Yes — `FileHelper.string` | Install, and Configure        |
-| `store.json`   | JSON   | Yes — `FileHelper.json`   | Init and the actions          |
+| `store.json`   | JSON   | Yes — `FileHelper.json`   | Init, `main`, and the actions |
 
-**Pinned in the config:** the Electrum bind addresses (IPv4 and IPv6), the banner path, and peering and announcement — both off, because a server behind StartOS's networking should not be advertising itself to the Electrum peer network. TLS is pinned _off_ toward the node, since the package dials plaintext bindings on purpose.
+**Pinned in the config:** the Electrum bind addresses (IPv4 and IPv6), the banner path, the exemption from the per-IP limits (below), and peering and announcement — both off, because a server behind StartOS's networking should not be advertising itself to the Electrum peer network. TLS is pinned _off_ toward the node, since the package dials plaintext bindings on purpose.
 
 **Written by the package:** the data directory (which chain) and the node address. The RPC login is not in the config: the package hands it to Fulcrum in its environment (`RPCUSER`, `RPCPASSWORD`), so it never lands in `fulcrum.conf` or the backup.
 
@@ -82,7 +82,7 @@ Three models. The config's fields split between pinned and tunable, and the stor
 
 **User-tunable:** the RPC timeout and client count, worker threads, database memory, open-file limit, and the longest address history Fulcrum reports.
 
-**Database memory is lowered once an index is complete.** Fulcrum's own default, a quarter of the RAM between 512 and 2048 MiB, is for the build. When a chain's index is complete, the package marks that chain in the store and restarts Fulcrum once; from then on it starts Fulcrum with `--db_mem 512` on that chain. A value set in Configure turns this off. It is an argument rather than a line in `fulcrum.conf`, so an empty field in Configure stays empty.
+**Database memory is lowered once an index is complete.** Fulcrum's own default, a quarter of the RAM between 512 and 2048 MiB, is for the build. When a chain's index is complete (see [Health Checks](#health-checks)), the package marks that chain in the store and restarts Fulcrum once; from then on it starts Fulcrum with `--db_mem 512` on that chain. A value set in Configure turns this off. It is an argument rather than a line in `fulcrum.conf`, so an empty field in Configure stays empty.
 
 **The node address is omitted rather than defaulted when the node is absent.** Fulcrum then has no node line at all instead of one pointing somewhere that cannot answer, and the reactive read heals it in when the node appears.
 
@@ -117,7 +117,7 @@ One interface, published in plain and over TLS.
 
 **StartOS terminates TLS**, so Fulcrum itself listens on the plain port only. The external ports are assigned by StartOS and differ from the preferred ones when those are taken.
 
-**The plain address stays beside the TLS one**, unlike in the Bitcoin Fulcrum package, where it is reachable from the server itself only: wallets already connect to it. A package that dials Fulcrum asks `getBridgeAddress` for `ssl: false`.
+**The plain address stays beside the TLS one on every address**, because wallets already connect to it. In the Bitcoin Fulcrum package only the server itself and a Tor address added without SSL reach it. A package that dials Fulcrum asks `getBridgeAddress` for `ssl: false`.
 
 ## Installation and First-Run Flow
 
@@ -157,7 +157,7 @@ Sets the server banner and Fulcrum's performance tunables.
 - **Limits:** the form takes only values Fulcrum accepts. A value in `fulcrum.conf` that Fulcrum would refuse is dropped, so Fulcrum uses its default instead of failing to start.
 - **Repeat safety:** idempotent.
 - **An empty banner deletes `banner.txt`**, so clients get Fulcrum's built-in banner.
-- **The database memory setting is the one that matters** on constrained hardware; the rest rarely need changing. A value set here is never changed by the package.
+- **The database memory setting is the one that matters** on constrained hardware; the rest rarely need changing. A value set here also applies once an index is complete.
 - **Max Address History** is Fulcrum's `max_history`. An address with more transactions gets an empty or partial history, balance and coin list, not an error.
 
 ### Delete Chain Index — Maintenance group
@@ -186,14 +186,14 @@ The second is recurring on BCHN, BCHD and Knuth, so turning the setting back off
 
 Two checks.
 
-| Check           | Displayed as    | Method                                                          |
-| --------------- | --------------- | --------------------------------------------------------------- |
-| `primary`       | "Electrum"      | The Electrum port is listening                                  |
-| `sync-progress` | "Sync Progress" | Electrum is ready and the node's Blockchain Sync check is green |
+| Check           | Displayed as    | Method                                                                                                           |
+| --------------- | --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `primary`       | "Electrum"      | The Electrum port is listening                                                                                   |
+| `sync-progress` | "Sync Progress" | Electrum is ready, the node's Blockchain Sync check is green, and an index that was never complete is up to date |
 
 **When the selected node is not installed, does not publish `rpc.json` yet, or is on a chain Fulcrum cannot index, Fulcrum does not start.** The service shows a single failing "Node" check saying which instead, and comes up on its own once the node publishes a supported chain.
 
-**Electrum opens to wallets when Fulcrum first catches up to the selected node.** Until the port opens, "Sync Progress" reports Fulcrum's indexing progress. After it opens, "Sync Progress" and the "Sync Complete" notification wait for the selected node's Blockchain Sync check to pass.
+**Electrum opens to wallets when Fulcrum first catches up to the selected node.** Until the port opens, "Sync Progress" reports Fulcrum's indexing progress. After it opens, "Sync Progress" and the "Sync Complete" notification wait for the selected node's Blockchain Sync check to pass and, until the index has been complete once, for Fulcrum to log `Block height …, up-to-date`. BCHD up to 0.22.4 needs the second condition: it does not tell Fulcrum that it is still in its first sync, so the port can open near the start of the chain.
 
 ## Backups and Restore
 
