@@ -1,5 +1,7 @@
 import { StringDecoder } from 'string_decoder'
 import { FileHelper, T, utils, z } from '@start9labs/start-sdk'
+import { createHash } from 'node:crypto'
+import { createConnection } from 'node:net'
 import {
   rpcPlaintextHostId as bchdRpcHostId,
   rpcPlaintextPort as bchdRpcPort,
@@ -157,6 +159,77 @@ export const nodeRpcBridge = (
       ssl,
     })
     .const()
+}
+
+const readIndexedTipHash = async (signal: AbortSignal) => {
+  const socket = createConnection({
+    host: '127.0.0.1',
+    port: electrumPort,
+    signal,
+  })
+  try {
+    socket.setEncoding('utf8')
+    socket.write(
+      '{"jsonrpc":"2.0","id":1,"method":"blockchain.headers.get_tip","params":[]}\n',
+    )
+    let response = ''
+    for await (const chunk of socket) {
+      response += String(chunk)
+      if (response.length > 4096) return null
+      const newline = response.indexOf('\n')
+      if (newline === -1) continue
+      const reply = JSON.parse(response.slice(0, newline)) as {
+        result?: { hex?: unknown }
+      } | null
+      const header = reply?.result?.hex
+      if (typeof header !== 'string' || !/^[0-9a-f]{160}$/i.test(header)) {
+        return null
+      }
+      const digest = createHash('sha256').update(header, 'hex').digest()
+      // Bitcoin Cash RPC represents block hashes in reverse byte order.
+      return createHash('sha256')
+        .update(digest)
+        .digest()
+        .reverse()
+        .toString('hex')
+    }
+    return null
+  } finally {
+    socket.destroy()
+  }
+}
+
+export const indexMatchesNodeTip = async (
+  bitcoind: string,
+  { RPCUSER, RPCPASSWORD }: { RPCUSER: string; RPCPASSWORD: string },
+  abort: AbortSignal,
+) => {
+  const signal = AbortSignal.any([abort, AbortSignal.timeout(5000)])
+  try {
+    const indexedTip = await readIndexedTipHash(signal)
+    if (indexedTip === null) return false
+    const response = await fetch(`http://${bitcoind}`, {
+      method: 'POST',
+      redirect: 'error',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Basic ${Buffer.from(`${RPCUSER}:${RPCPASSWORD}`).toString('base64')}`,
+      },
+      body: JSON.stringify({
+        jsonrpc: '1.0',
+        id: 'fulcrum-sync',
+        method: 'getblockchaininfo',
+        params: [],
+      }),
+      signal,
+    })
+    const reply = (await response.json()) as {
+      result?: { bestblockhash?: string }
+    } | null
+    return response.ok && reply?.result?.bestblockhash === indexedTip
+  } catch {
+    return false
+  }
 }
 
 const ANSI_SGR = /\x1b\[[0-9;]*m/g
