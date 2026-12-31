@@ -193,7 +193,7 @@ Two checks.
 
 **When the selected node is not installed, does not publish `rpc.json` yet, or is on a chain Fulcrum cannot index, Fulcrum does not start.** The service shows a single failing "Node" check saying which instead, and comes up on its own once the node publishes a supported chain.
 
-**Electrum opens to wallets when Fulcrum first catches up to the selected node.** Until the port opens, "Sync Progress" reports Fulcrum's indexing progress. After it opens, "Sync Progress" and the "Sync Complete" notification wait for the selected node's Blockchain Sync check to pass and, until the index has been complete once, for Fulcrum to log `Block height …, up-to-date`. BCHD up to 0.22.4 needs the second condition: it does not tell Fulcrum that it is still in its first sync, so the port can open near the start of the chain.
+**Electrum opens to wallets when Fulcrum first catches up to the selected node.** Until the port opens, "Sync Progress" reports Fulcrum's indexing progress. After it opens, "Sync Progress" and the "Sync Complete" notification wait for the selected node's Blockchain Sync check to pass. Before marking a chain's index complete, the check also compares the indexed block hash with the node's current tip. BCHD up to 0.22.4 does not tell Fulcrum it is still in its first sync, so an open port alone does not prove it is caught up when the node finishes syncing.
 
 ## Backups and Restore
 

@@ -78,6 +78,7 @@ const dict = {
   // actions/configure.ts
   'Max Address History': 64,
   'Largest number of transactions Fulcrum will report for a single address. An address busier than this returns an empty or partial history, balance and coin list rather than an error, so a wallet holding one shows the funds as missing. Raise this if an address you use has a very long history; the limit exists to bound the memory and time a single request can cost.': 65,
+  'Waiting for Fulcrum to catch up with the node.': 66,
 } as const
 
 export type I18nKey = keyof typeof dict
